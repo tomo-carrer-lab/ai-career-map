@@ -1,4 +1,4 @@
-name: Refresh Japan jobs
+name: Refresh Japan and US jobs
 on:
   schedule:
     - cron: '17 23 * * *'
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 75
     permissions:
       contents: write
     outputs:
@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: '3.12'
       - name: Install feed and translation dependencies
-        run: python -m pip install beautifulsoup4 ctranslate2 sentencepiece
+        run: python -m pip install ctranslate2==4.9.1 sentencepiece==0.2.1
       - uses: actions/cache@v4
         with:
           path: ~/.cache/orbit-careers/en-ja
@@ -38,9 +38,9 @@ jobs:
         run: |
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- data.js refresh-status.js
+          git add -- data.js refresh-status.js us-data.js us-refresh-status.js source-jp.json.gz source-us.json.gz
           if ! git diff --cached --quiet; then
-            git commit -m 'Refresh Japan job listings and check times'
+            git commit -m 'Refresh Japan and US jobs and daily changes'
             git push origin HEAD:main
           fi
       - name: Prepare public files
