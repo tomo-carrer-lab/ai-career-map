@@ -179,7 +179,7 @@ function detailContent(j){
 function renderInspector(){
   inspector.classList.toggle('overview',!company);
   inspector.classList.toggle('role-detail',!!activeJob);
-  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'注目の求人</h2></div><p class="caption">新着・条件変更を優先して、各社最大5件</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#compare">ほかの職種と要件を比べる '+icon('arrow')+'</a>';return}
+  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'注目の求人</h2></div><p class="caption">計算社会科学・人口シミュレーション・シリコンサンプリング・市場調査・マーケティング・PdMとの接点をもとに、各社最大5件</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#compare">ほかの職種と要件を比べる '+icon('arrow')+'</a>';return}
   inspector.innerHTML=activeJob?detailContent(INDEX.get(activeJob)):sideDirectory();
 }
 function renderExplorer(){showExplorerMap();renderInspector()}

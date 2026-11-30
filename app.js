@@ -39,24 +39,116 @@ const comparisonThemes = [
 const jpPaths={'プロダクト・消費者理解':['google-30','openai-29','openai-23'],'AI導入・モデル評価':['openai-15','anthropic-0','openai-11','google-59','openai-20'],'計量分析・効果測定':['google-35','google-50','anthropic-5','google-67'],'研究・モデル開発':['anthropic-5','google-65','google-57']};
 const rank=new Map(Object.keys(focus).map((id,i)=>[id,i]));
 const orderedJobs=JOBS.slice().sort((a,b)=>(rank.get(a.id)??999)-(rank.get(b.id)??999)||a.title.localeCompare(b.title)||String(a.id).localeCompare(String(b.id)));
-const startingFeaturedUS = ["openai-j43296b2de8e01e1fcb06", "openai-jfd6bc67a2b34f69178e3", "openai-j24124926b15ed23c20d3", "openai-j3b2f249609214b10bb66", "openai-j64c62a65c297d23645b0", "anthropic-jed1f4ae3d9e1fafdf80e", "anthropic-j2610065a6ade7c479d33", "anthropic-j8ee10f1e7638a4e8a0b5", "anthropic-j34ef9e9109ccd5696313", "anthropic-j051872f8837a0ebe4a5f", "google-j6c9008a0762bb8d6c819", "google-j74390f7e5e80def9945c", "google-jc326dca6ac48c685bf0e", "google-j63ab9b753b89e91a7c4e", "google-j9c5621d72f2c7763f139"];
+// Match the listed work and qualifications. A preferred method is surfaced as adjacent
+// experience, not presented as the central remit of a vacancy.
+function recommendationFor(job) {
+  const text = value => [value].flat(Infinity).filter(Boolean).join(' ').normalize('NFKC').toLowerCase().replace(/[‐‑–—]/g,'-');
+  const title = text(job.title), work = text(job.work);
+  const required = text([job.must, job.experience]), preferred = text(job.plus);
+  const core = title + ' ' + work;
+  const criteria = required + ' ' + preferred;
+  const researchRole = /research|scientist|economist|研究|調査/.test(title);
+  const excludedAdjacent = /\bsales\b|account (?:manager|director|executive)|customer engineer|solution[s]? engineer|technical program manager|project manager|調達/.test(title);
+  const social = /computational social science|計算社会科学/;
+  const societal = /social impact|societal|human decision.making|economic (?:impact|effects?)|labou?r market|labor economics|社会への影響|経済・労働|社会[・的]?影響|労働市場|社会科学|政治意識/;
+  const empirical = /empirical|causal|experiments?|surveys?|econometric|quantitative|behavioral data|実証|調査|実験|定量|因果|統計/;
+  const silicon = /silicon sampling|シリコンサンプリング/;
+  const synthPeople = /synthetic (?:survey )?(?:respondents?|participants?|personas?|panelists?)|simulated (?:survey )?respondents?|合成回答者|合成調査パネル|人工回答者|仮想回答者|デジタルツイン.{0,18}(?:消費者調査|アンケート)|(?:回答者|消費者)のデジタルツイン/;
+  const ai = /\bllms?\b|language models?|生成ai|大規模言語モデル/;
+  const population = /population simulation researcher|social simulation|agent.based social (?:models?|simulat)|agent.based population (?:models?|simulat)|computational models? of (?:social systems|human populations)|社会シミュレーション|社会集団のシミュレーション|人工社会/;
+  const agentMethod = /agent.based (?:simulat|model)|エージェントベース.{0,5}(?:シミュレ|モデル)/;
+  const peopleModel = /models? of human behaviou?r|model(?:ing|ling) (?:and predicting )?human behaviou?r|モデル化.{0,12}人間行動|人間行動.{0,12}(?:モデル|再現)|human-ai interaction and simulation/;
+  const sim = /simulat|シミュレ/;
+  const appliedAudience = /human populations?|human societ|social struct|social systems?|societal|econom(?:ic|y)|consumer populations?|人間集団|社会構造|消費者集団|人口集団|社会科学/;
+  const marketingResearch = /(?:marketing|market|consumer|customer|audience|brand) research(?:er)?|consumer insights?|マーケティングリサーチ|市場調査|消費者調査|顧客調査/;
+  const surveyWork = /(?:rapid.response )?polling|survey (?:design|research|method)|design.{0,20}surveys|世論調査|アンケート(?:設計|調査)|質問票|調査票/;
+  const productTitle = /\bproduct (?:managers?|management|lead|owner)\b|プロダクトマネ[ージャー]+|プロダクト責任者/;
+  const marketingTitle = /\bmarketing\b|マーケティング/;
+  const matches = [];
+  function match(key, score, label, reason) {
+    matches.push({key, score, label, reason});
+  }
+
+  if(silicon.test(core) || (synthPeople.test(core) && ai.test(core+' '+required))) {
+    match('sampling',126,'シリコンサンプリング','調査回答者をAIで再現する手法が、職名または業務に明記されています。');
+  } else if((silicon.test(criteria) || synthPeople.test(criteria)) && researchRole) {
+    match('sampling',94,'近接 · 合成回答者研究','合成回答者を扱う手法が、応募・歓迎条件に含まれます。');
+  }
+  if(population.test(core) || (agentMethod.test(core) && appliedAudience.test(core))) {
+    match('population',124,'社会・人口シミュレーション','職名または業務で、人々や社会集団をモデル化する仕事を扱います。');
+  } else if(peopleModel.test(core) && sim.test(core)) {
+    match('population',109,'近接 · 人間行動のシミュレーション','人間行動をモデル化し、シミュレーションで検証する仕事です。');
+  } else if(researchRole && agentMethod.test(criteria) && appliedAudience.test(core+' '+criteria)) {
+    match('population',88,'近接 · エージェントベース研究','社会・経済を扱う研究職で、エージェントベース手法に応募・歓迎条件で言及しています。');
+  }
+  if(social.test(core) || (researchRole && social.test(required) && (societal.test(core)||peopleModel.test(core)))) {
+    match('social',117,'計算社会科学','職務または応募条件に計算社会科学が明記され、社会・人間行動の研究に携わります。');
+  } else if(researchRole && societal.test(core) && empirical.test(core+' '+required)) {
+    match('social',102,'近接 · 社会・経済の実証研究','社会や経済への影響を、データ・調査・実験から検証する研究職です。');
+  } else if(/economics.*policy|economics? research|political research/.test(title) && /economics|political|polling|政策|経済/.test(work+' '+required)) {
+    match('social',86,'近接 · 経済・政策研究','経済や政策を対象にした調査研究に携わります。');
+  }
+  const measurement = /incrementality|attribution|marketing mix model|advertising effectiveness|conversion lift|広告.{0,15}効果|増分実験|地域実験|リフト実験|アトリビューション|マーケティングミックス/;
+  const userResearch = /user research|customer research|consumer research|利用者調査|ユーザー調査|顧客調査|消費者調査/;
+  if(marketingResearch.test(title)) {
+    match('marketResearch',112,'マーケティングリサーチ','職名に市場調査または消費者理解が明記されています。');
+  } else if(!excludedAdjacent && marketingResearch.test(work) && (researchRole || surveyWork.test(work+' '+required))) {
+    match('marketResearch',97,'マーケティングリサーチ','仕事内容で市場・消費者調査を扱い、調査経験を生かせます。');
+  } else if(!excludedAdjacent && /marketing scien|measurement|ads insights?/.test(title) && measurement.test(work)) {
+    match('marketResearch',98,'近接 · マーケティング効果測定','広告やマーケティング施策の効果を、実験・分析で測る仕事です。');
+  } else if(!excludedAdjacent && /(?:growth|product|user insights?)/.test(title) && userResearch.test(work) && /experiment|behaviou?ral data|survey|実験|行動データ|アンケート/.test(work)) {
+    match('marketResearch',92,'近接 · ユーザー調査と実験','利用者の調査と行動データ・実験を、製品や事業の判断に使います。');
+  } else if(!excludedAdjacent && /ux research|ux quantitative researcher|quantitative ux researcher|user experience research|user researcher|research data scientist, ads insights?|measurement specialist|research data scientist, ads insight/.test(title)) {
+    match('marketResearch',83,'近接 · ユーザー調査・効果測定','ユーザー調査、広告のデータ分析・効果測定に関わる職種です。');
+  } else if(researchRole && surveyWork.test(work)) {
+    match('marketResearch',79,'近接 · 調査設計','仕事内容に世論調査や質問票を使った調査が含まれます。');
+  }
+  if(productTitle.test(title) && !/product management (?:operations|analyst|internship program)|product manager recruitment/.test(title)) {
+    const researchTeam=/research (?:scientists?|teams?|engineers?)|scientists?|研究(?:者|チーム)/.test(work);
+    const modelEval=/benchmark|model evaluat|model capabilit|evaluat.{0,22}model|モデル(?:評価|能力)|モデルの(?:評価|能力)/.test(work);
+    const userKnowledge=/customer research|user research|user feedback|consumer insights?|ユーザー調査|消費者調査|ユーザーの声|顧客調査/.test(work);
+    match('product',90+(researchTeam?4:0)+(modelEval?4:0)+(userKnowledge?3:0)+(/claude science|genai, deepmind|chatgpt.*growth/.test(title)?1:0),'プロダクトマネジメント',
+      researchTeam && modelEval?'研究チームとの協業と、モデルの能力・評価を扱うPdMです。':
+      userKnowledge?'ユーザーや顧客の調査・フィードバックを製品判断に結びつけるPdMです。':'製品の企画・優先順位に責任を持つPdMとして募集されています。');
+  }
+  if(marketingTitle.test(title) && !/procurement|sourcing|recruiting|sales specialist|sales manager|strategy and operations|strategic operations|business partner|marketing research/.test(title)) {
+    const researchUse=marketingResearch.test(work) || surveyWork.test(work);
+    match('marketing',76+(researchUse?8:0)+(/consumer marketing|product marketing|marketing scien|marketing analytics/i.test(title)?4:0),'マーケティング',
+      researchUse?'マーケティングの担当職で、市場・消費者調査を業務に活用します。':'製品・ブランドの市場展開やマーケティングを担当する募集です。');
+  }
+  if(!matches.some(m=>m.key==='marketing') && /media manager|growth lead/.test(title) && /advertising|marketing|media campaigns?|広告|獲得施策/.test(work)){
+    match('marketing',78,'マーケティング','広告や獲得施策を企画し、事業への効果を検証する職種です。');
+  }
+  if(!matches.length) return null;
+  matches.sort((a,b)=>b.score-a.score);
+  return {primary:matches[0],secondary:matches.find(m=>m.key!==matches[0].key)};
+}
+const recommendationEvidence = new Map();
+for(const job of JOBS){
+  const evidence = recommendationFor(job);
+  if(evidence) recommendationEvidence.set(job.id,evidence);
+}
 function selectFeatured(key) {
-  const chosen = new Map();
-  function add(id) {
-    const job = INDEX.get(id);
-    if (job && job.company === key && chosen.size < 5) chosen.set(id,job);
+  const recent = new Map();
+  for(const [age,day] of (typeof HISTORY==='undefined'?[]:HISTORY.slice(0,7)).entries()) {
+    const changes=day.companies?.[key];
+    for(const entry of [...(changes?.added||[]),...(changes?.changed||[])]) {
+      if(!recent.has(entry.id)) recent.set(entry.id,7-age);
+    }
   }
-  const recent = typeof HISTORY === 'undefined' ? [] : HISTORY.slice(0,7);
-  for (const day of recent) {
-    const changes = day.companies?.[key];
-    for (const entry of [...(changes?.added || []), ...(changes?.changed || [])]) add(entry.id);
+  const candidates=orderedJobs.filter(job=>job.company===key && recommendationEvidence.has(job.id));
+  const chosen=[], uses=new Map();
+  function points(job) {
+    const e=recommendationEvidence.get(job.id);
+    return e.primary.score + (e.secondary?2:0) - 9*(uses.get(e.primary.key)||0);
   }
-  for (const id of (isUS ? startingFeaturedUS : Object.keys(focus))) add(id);
-  for (const job of orderedJobs) {
-    if (chosen.size === 5) break;
-    add(job.id);
+  while(chosen.length<5 && candidates.length) {
+    candidates.sort((a,b)=>points(b)-points(a)||(recent.get(b.id)||0)-(recent.get(a.id)||0)||a.title.localeCompare(b.title)||String(a.id).localeCompare(String(b.id)));
+    const job=candidates.shift(), topic=recommendationEvidence.get(job.id).primary.key;
+    chosen.push(job);
+    uses.set(topic,(uses.get(topic)||0)+1);
   }
-  return [...chosen.values()];
+  return chosen;
 }
 const featured=Object.fromEntries(Object.keys(COMP).map(key=>[key,selectFeatured(key)]));
 const paths=Object.fromEntries(comparisonThemes.map(theme=>{
@@ -114,8 +206,12 @@ function renderCompanyBubbles(){
 }
 function picksHTML(){
  return Object.entries(featured).map(([key,jobs])=>{
-   const links=jobs.map(j=>'<button type="button" class="pick featured-pick" data-job="'+esc(j.id)+'"><span class="txt"><strong>'+esc(j.short||j.title)+'</strong>'+(j.short&&j.short!==j.title?'<span class="tagline">'+esc(j.title)+'</span>':'')+'</span>'+icon('chev')+'</button>').join('');
-   return '<section class="featured-company"><h3>'+logo(key)+'<span>'+COMP[key].name+'</span><em>'+jobs.length+'件</em></h3>'+(links||'<p class="caption">掲載中の求人はありません。</p>')+'</section>';
+   const links=jobs.map(job=>{
+     const evidence=recommendationEvidence.get(job.id);
+     const themes=[evidence.primary.label,evidence.secondary?.label].filter(Boolean).join(' ／ ');
+     return '<button type="button" class="pick featured-pick" data-job="'+esc(job.id)+'"><span class="txt"><strong>'+esc(job.short||job.title)+'</strong>'+(job.short&&job.short!==job.title?'<span class="tagline">'+esc(job.title)+'</span>':'')+'<span class="tagline" style="color:var(--mint)">'+esc(themes)+'</span><span class="tagline">'+esc(evidence.primary.reason)+'</span></span>'+icon('chev')+'</button>';
+   }).join('');
+   return '<section class="featured-company"><h3>'+logo(key)+'<span>'+COMP[key].name+'</span><em>'+jobs.length+'件</em></h3>'+(links||'<p class="caption">関心分野との接点を、現在の募集内容からは確認できません。</p>')+'</section>';
  }).join('');
 }
 function renderList(){
