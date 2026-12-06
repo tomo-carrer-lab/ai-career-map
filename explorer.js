@@ -53,7 +53,7 @@ function selectMap(c='',g='',id='',options={}){
 function updateRoute(scroll='auto'){
   const [path,paramsText='']=location.hash.slice(1).split('?');
   const parts=path.split('/'), params=new URLSearchParams(paramsText);
-  view=['compare','saved'].includes(parts[0])?parts[0]:'map';
+  view=['ranking','compare','saved'].includes(parts[0])?parts[0]:'map';
   const nextCompany=view==='map'&&Object.hasOwn(COMP,parts[1])?parts[1]:'';
   if(nextCompany!==company){query='';$('#query').value='';$('#mapQuery').value='';page=1}
   company=nextCompany;
@@ -71,13 +71,13 @@ function updateRoute(scroll='auto'){
   const options=company?[...new Set(companyJobs[company].map(j=>j.cat))]:catList;
   $('#category').innerHTML='<option value="">すべての職種</option>'+options.map(c=>'<option>'+esc(c)+'</option>').join('');
   $('#category').value=category;
-  for(const id of ['map','compare','saved']) $('#'+id).hidden=id!==view;
-  for(const [id,v] of [['navMap','map'],['navCompare','compare'],['navSaved','saved']]){
+  for(const id of ['map','ranking','compare','saved']) $('#'+id).hidden=id!==view;
+  for(const [id,v] of [['navMap','map'],['navRanking','ranking'],['navCompare','compare'],['navSaved','saved']]){
     const a=$('#'+id);a.classList.toggle('active',view===v);
     if(view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
   applyMobileDetail();
-  if(view==='map'){renderList();renderExplorer()}else if(view==='saved'){renderSaved()}else{renderComparison()}
+  if(view==='map'){renderList();renderExplorer()}else if(view==='ranking'){renderRanking()}else if(view==='saved'){renderSaved()}else{renderComparison()}
   if(scroll==='explorer') $('#explorer').scrollIntoView({block:'start',behavior:'instant'});
   else if(scroll==='auto'&&path==='listing') requestAnimationFrame(()=>$('#listing').scrollIntoView());
   else if(scroll==='auto'&&(!company||view!=='map')) window.scrollTo({top:0,behavior:'instant'});
@@ -182,14 +182,16 @@ function detailContent(j){
 function renderInspector(){
   inspector.classList.toggle('overview',!company);
   inspector.classList.toggle('role-detail',!!activeJob);
-  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'注目の求人</h2></div><p class="caption">計算社会科学・人口シミュレーション・シリコンサンプリング・市場調査・マーケティング・PdMとの接点をもとに、各社最大5件</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#compare">ほかの職種と要件を比べる '+icon('arrow')+'</a>';return}
+  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'おすすめ上位5件</h2></div><p class="caption">全社の求人をマッチ度の高い順に表示</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#ranking">全求人をおすすめ点数順で見る '+icon('arrow')+'</a>';return}
   inspector.innerHTML=activeJob?detailContent(INDEX.get(activeJob)):sideDirectory();
 }
 function renderExplorer(){showExplorerMap();renderInspector()}
 function selectJob(id,source){
   const j=INDEX.get(id); if(!j)return;
+  const rankingOrigin=view==='ranking'?location.hash:null;
   const fromElsewhere=view!=='map'||!source.closest('#explorer');
   selectMap(j.company,company===j.company?group:'',j.id,{scroll:fromElsewhere?'explorer':'stay'});
+  if(rankingOrigin) history.replaceState({rankingOrigin},'');
   $('#announcement').textContent=j.short+'の詳細を表示しました';
   if(mobileSheet.matches||fromElsewhere||pendingFocus)$('#roleHeading')?.focus({preventScroll:true});
 }
@@ -210,10 +212,12 @@ function toggleSaved(id,b){
   try{localStorage.setItem(bookmarkKey,JSON.stringify([...saved]))}catch{persisted=false}
   $('#announcement').textContent=persisted?(saved.has(id)?'求人を保存しました':'保存を解除しました'):'この画面でのみ保存しました';
   renderSaved();renderList();
+  if(view==='ranking') renderRanking();
   if(b.closest('#inspector')&&activeJob){b.innerHTML=icon('bookmark')+(saved.has(id)?'保存済み':'保存');b.setAttribute('aria-pressed',String(saved.has(id)))}
 }
 function closeDetail(){
   if(!activeJob)return;
+  if(history.state?.rankingOrigin){history.back();return}
   const previous=activeJob;
   selectMap(company,group);
   const backTarget=$('#plot').querySelector('[data-job="'+previous+'"]')||inspector.querySelector('[data-job="'+previous+'"]');
@@ -272,4 +276,5 @@ $('#mapQuery').addEventListener('input',e=>applySearch(e.target.value));
 smallMap.addEventListener('change',showExplorerMap);
 mobileSheet.addEventListener('change',applyMobileDetail);
 window.addEventListener('hashchange',()=>{page=1;updateRoute()});
+$(isUS?'#rankUS':'#rankJP').setAttribute('aria-current','page');
 renderSaved();renderComparison();updateRoute();

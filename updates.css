@@ -54,3 +54,9 @@
 .mu-index-table {width:100%;border-collapse:collapse;margin:12px 0}
 .mu-index-table th,.mu-index-table td {padding:9px 6px;border-bottom:1px solid #374558;text-align:left}
 .mu-index-table td:last-child {font-variant-numeric:tabular-nums;font-weight:700}
+
+.rank-entry{display:grid;grid-template-columns:60px minmax(0,1fr);gap:12px;align-items:stretch}
+.rank-score{display:flex;justify-content:center;align-items:center;gap:3px;color:var(--mint);font-weight:750;font-size:1.45rem}
+.rank-score small{font-size:.72rem;color:var(--muted)}
+#rankingPages a{padding:8px 14px;border:1px solid var(--line);border-radius:10px;color:var(--mint);text-decoration:none}
+@media(max-width:620px){header .head{flex-wrap:wrap;padding-block:8px}header .head nav{flex-wrap:wrap;gap:12px}.rank-entry{grid-template-columns:45px minmax(0,1fr);gap:4px}}
