@@ -48,3 +48,9 @@
 .aggregate-hit .aggregate-ball{stroke-width:1.2}.aggregate-hit:hover .aggregate-ball,.aggregate-hit:focus-visible .aggregate-ball{filter:brightness(1.22);stroke-width:3}
 .aggregate-hit .group-total{fill:#fff;font-weight:700}
 @media(max-width:790px){.topgrid:not(.drilled) .picks.overview{max-height:420px}.featured-pick .txt .tagline{font-size:.8rem}}
+.fit-panel {border:1px solid #42635e;border-radius:12px;padding:14px;background:#142c2b}
+.fit-panel h3 {color:var(--mint)}
+.fit-panel summary {cursor:pointer;color:var(--mint)}
+.mu-index-table {width:100%;border-collapse:collapse;margin:12px 0}
+.mu-index-table th,.mu-index-table td {padding:9px 6px;border-bottom:1px solid #374558;text-align:left}
+.mu-index-table td:last-child {font-variant-numeric:tabular-nums;font-weight:700}

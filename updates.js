@@ -3,7 +3,7 @@
   const insertionPoint = document.querySelector('#map > .topgrid');
   if (!insertionPoint) return;
 
-  const companies = {openai: 'OpenAI', anthropic: 'Anthropic', google: 'Google'};
+  const companies = Object.fromEntries(Object.entries(COMP).map(([key,value])=>[key,value.name]));
   const types = [
     {key: 'added', label: '新規掲載', short: '新規', sign: '＋'},
     {key: 'closed', label: '掲載終了', short: '終了', sign: '−'},
@@ -12,7 +12,7 @@
   const days = typeof HISTORY === 'undefined' || !Array.isArray(HISTORY) ? [] : HISTORY;
   const headcounts = typeof HEADCOUNT === 'undefined' || !Array.isArray(HEADCOUNT) ? [] : HEADCOUNT;
   const section = el('section', 'market-updates');
-  section.setAttribute('aria-label', (typeof REGION !== 'undefined' && REGION==='us'?'米国':'日本')+'の求人動向と日本法人の情報');
+  section.setAttribute('aria-label', (typeof REGION !== 'undefined' && REGION==='us'?'米国':'日本')+'の求人動向・企業データ・モデル評価');
   insertionPoint.before(section);
   const actions = el('div', 'mu-actions');
   const panels = {};
@@ -190,7 +190,7 @@
         dayIndex = Number(value);
         historyItems(days[dayIndex], content);
       }),
-      selectControl('企業', [['', '3社すべて'], ...Object.entries(companies)], '', value => {
+      selectControl('企業', [['', '全企業'], ...Object.entries(companies)], '', value => {
         companyKey = value;
         historyItems(days[dayIndex], content);
       })
@@ -199,13 +199,13 @@
     historyItems(days[dayIndex], content);
   }
 
-  function renderHeadcounts(panel) {
-    if (!headcounts.length) {
+  function renderHeadcounts(panel, records=headcounts) {
+    if (!records.length) {
       panel.append(el('p', 'mu-status', '国内従業員数のデータはまだ登録されていません。'));
       return;
     }
     const cards = el('div', 'mu-cards mu-people');
-    for (const company of headcounts) {
+    for (const company of records) {
       const card = el('article', 'mu-company');
       card.append(el('h3', '', company.name || companies[company.key] || '企業'));
       for (const record of list(company.entries)) {
@@ -224,6 +224,23 @@
     panel.append(cards);
   }
 
+  function renderIntelligence(panel) {
+    const index = REFRESH.intelligence;
+    if (index) {
+      panel.append(el('h3','','Artificial Analysis Intelligence Index'), el('p','mu-status',index.date+' 確認 · 公式一覧に表示された各社の最高スコア。モデル名には推論設定を含みます。'));
+      const table = el('table','mu-index-table');
+      const head = table.createTHead().insertRow();
+      ['企業','モデル・設定','スコア'].forEach(label=>head.append(el('th','',label)));
+      const body = table.createTBody();
+      for (const item of index.rows) {
+        const row = body.insertRow();
+        [item.company,item.model,item.score].forEach(value=>row.append(el('td','',value)));
+      }
+      panel.append(table);
+    }
+    panel.append(officialLink('Artificial Analysis で全モデルの最新結果を見る ↗','https://artificialanalysis.ai/leaderboards/models'));
+  }
+
   function toggle(key) {
     activePanel = activePanel === key ? '' : key;
     for (const name of Object.keys(panels)) {
@@ -236,7 +253,9 @@
   section.append(actions);
   for (const [key, label, render] of [
     ['history','日別の求人変更',renderHistory],
-    ['people','日本法人の従業員数',renderHeadcounts]
+    ['people','日本法人の従業員数',renderHeadcounts],
+    ['hq','米国本社・周辺拠点の従業員数',panel=>renderHeadcounts(panel,US_HEADCOUNT)],
+    ['intelligence','AIモデルのIntelligence評価',renderIntelligence]
   ]) {
     const btn = el('button', 'mu-toggle', label);
     btn.type = 'button';

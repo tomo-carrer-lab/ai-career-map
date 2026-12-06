@@ -12,6 +12,8 @@ from urllib.parse import urlsplit
 
 import feed_anthropic
 import feed_google
+import feed_meta
+import intelligence
 import feed_openai
 from translate_jobs import translate
 from daily_changes import record, day_key
@@ -19,7 +21,7 @@ from daily_changes import record, day_key
 FEEDS = {"openai": feed_openai.collect, "anthropic": feed_anthropic.collect, "google": feed_google.collect}
 GROUPS = {"sales": "営業・パートナー", "solutions": "技術導入・顧客支援", "admin": "事務・人事・法務",
           "product": "プロダクト・マーケ", "research": "研究・データ分析", "engineering": "開発・インフラ", "strategy": "事業企画・運営"}
-HOSTS = {"google": {"www.google.com", "careers.google.com"}, "openai": {"openai.com", "jobs.ashbyhq.com"},
+HOSTS = {"meta": {"www.metacareers.com"}, "google": {"www.google.com", "careers.google.com"}, "openai": {"openai.com", "jobs.ashbyhq.com"},
          "anthropic": {"job-boards.greenhouse.io", "boards.greenhouse.io", "www.anthropic.com", "anthropic.com"}}
 FIELDS = ("title", "team", "place", "work", "must", "plus", "experience", "also", "elig", "pay", "source_revision")
 DETAILS = ("work", "must", "plus", "experience", "elig")
@@ -145,7 +147,29 @@ def merge_company(company, before, incoming, prior, checked, region="jp", transl
     return rows, {"state":"ok","checked":checked,"attempt":checked,"added":added,"closed":closed,
                   "changed":updated,"aliases":aliases}
 
-def refresh_region(region, feeds, checked):
+def merge_meta(before, scan, prior, checked, region):
+    seen, details, failures = scan
+    # Only replace details actually read. Retain an earlier verified description
+    # while the posting remains on Meta's complete sitemap.
+    incoming = [rows[region] for rows in details.values() if region in rows]
+    rechecked = [job for job in before if job["sourceId"] in details and region in details[job["sourceId"]]]
+    rows, state = merge_company("meta", rechecked, incoming, prior, checked, region)
+    for job in rows:
+        job["detailChecked"] = checked[:10]
+        job["detailRevision"] = digest(job["sourceHashes"])
+        if region == "jp":
+            job["officialText"] = details[job["sourceId"]][region]["source_text"]
+    rows.extend(job for job in before if job["sourceId"] in seen and job["sourceId"] not in details)
+    rows.sort(key=lambda job: (job["title"].casefold(), job["sourceId"]))
+    for i, job in enumerate(rows, 1):
+        job["num"] = str(i).zfill(2)
+    state.update(scanned=sum(bool(stamp) for stamp in seen.values()), total=len(seen), failures=failures)
+    if region == "jp":
+        state["seen"] = seen
+    return rows, state
+
+
+def refresh_region(region, feeds, checked, meta_scan, benchmark):
     prefix = "" if region == "jp" else "us-"
     data, meta = prefix+"data.js", prefix+"refresh-status.js"
     old = read_js(data, "JOBS") if Path(data).exists() else []
@@ -155,6 +179,8 @@ def refresh_region(region, feeds, checked):
     for j in old:
         if j["id"] in originals:
             j.update(originals[j["id"]])
+    if benchmark:
+        status["intelligence"] = benchmark
     days = status.setdefault("days", [])
     all_rows, partial = [], False
     with ThreadPoolExecutor(max_workers=3) as pool:
@@ -175,6 +201,17 @@ def refresh_region(region, feeds, checked):
             status[company] = state
             all_rows.extend(rows)
             partial |= state["state"] != "ok"
+    before = [job for job in old if job["company"] == "meta"]
+    prior = status.get("meta", {})
+    try:
+        rows, state = merge_meta(before, meta_scan.result(), prior, checked, region)
+    except Exception as exc:
+        print(f"::warning::Meta {region}: {exc}", file=sys.stderr)
+        rows, state = before, {**prior, "state":"error", "attempt":checked}
+        partial = True
+    record(days, "meta", before, rows, state, checked, not prior.get("checked"))
+    status["meta"] = state
+    all_rows.extend(rows)
     if len(set(j["id"] for j in all_rows)) != len(all_rows):
         raise ValueError("Refusing to publish duplicate site IDs")
     originals = {j["id"]:{k:j.pop(k) for k in ("sourceHashes","_terms") if k in j} for j in all_rows}
@@ -188,8 +225,16 @@ def main():
     from feed_google_us import collect as google_us
     from feed_openai_us import collect as openai_us
     checked = datetime.now(timezone.utc).isoformat(timespec="seconds")
-    jp = refresh_region("jp", FEEDS, checked)
-    us = refresh_region("us", {"openai":openai_us,"anthropic":anthropic_us,"google":google_us}, checked)
+    try:
+        benchmark = intelligence.collect(checked)
+    except (OSError, ValueError) as exc:
+        print(f"::warning::Artificial Analysis: {exc}", file=sys.stderr)
+        benchmark = None
+    previous = read_js("refresh-status.js", "REFRESH").get("meta", {}).get("seen", {})
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        scan = pool.submit(feed_meta.scan, previous, checked)
+        jp = refresh_region("jp", FEEDS, checked, scan, benchmark)
+        us = refresh_region("us", {"openai":openai_us,"anthropic":anthropic_us,"google":google_us}, checked, scan, benchmark)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write("partial=" + str(jp or us).lower() + "\n")
