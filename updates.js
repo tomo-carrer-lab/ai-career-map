@@ -108,7 +108,8 @@
   function groupOfJobs(key, info, type) {
     const rows = list(info[type.key]);
     const block = el('section', 'mu-change-group');
-    block.append(el('h4', 'mu-type mu-' + type.key, type.label + ' ' + rows.length + '件'));
+    const label = key==='meta' && type.key==='added' ? 'この地域で初めて確認' : type.label;
+    block.append(el('h4', 'mu-type mu-' + type.key, label + ' ' + rows.length + '件'));
     const jobs = el('ul', 'mu-job-list');
     for (const job of rows) {
       const row = el('li');
@@ -139,6 +140,7 @@
     if (info.state === 'error') return '取得できなかったため、この日の増減は未確定です。';
     if (info.state === 'confirming') return '公式一覧の変化を再確認しています。確定後に反映します。';
     if (info.state !== 'ok') return 'この日の増減は未確認です。';
+    if (info.baseline && !types.some(t => list(info[t.key]).length)) return '初回の在庫確認日です。次の照合から掲載の増減を表示します。';
     if (start && !types.some(t => list(info[t.key]).length)) return 'この日の掲載状況を比較の起点として記録しました。';
     if (!types.some(t => list(info[t.key]).length)) return '新規掲載・掲載終了・条件変更はありません。';
     return '';
@@ -164,7 +166,7 @@
     content.replaceChildren();
     const keys = companyKey ? [companyKey] : Object.keys(companies);
     const records = keys.map(key => day.companies?.[key]).filter(Boolean);
-    const allOK = keys.every(key => day.companies?.[key]?.state === 'ok');
+    const allOK = records.length > 0 && records.every(record => record.state === 'ok');
     const totals = types.map(type => records.reduce((sum, record) => sum + list(record[type.key]).length, 0));
     if ((allOK && !day.start) || totals.some(Boolean) || (!day.start && records.some(record => record.state === 'ok'))) {
       const metrics = el('div', 'mu-totals');
@@ -173,6 +175,7 @@
       content.append(metrics);
     }
     if (day.start) content.append(el('p', 'mu-baseline', '記録開始日。以後、各日の掲載状況を直前の確認結果と比較します。'));
+    if (keys.includes('meta') && day.companies?.meta) content.append(el('p','mu-note','Metaの新規件数は、この地域の求人として初めて確認した件数です。公式の掲載日とずれる場合があります。'));
     const cards = el('div', 'mu-cards');
     for (const key of keys) cards.append(companyChanges(key, day.companies?.[key], day.start));
     content.append(cards);

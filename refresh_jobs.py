@@ -155,6 +155,8 @@ def merge_meta(before, scan, prior, checked, region):
     rechecked = [job for job in before if job["sourceId"] in details and region in details[job["sourceId"]]]
     rows, state = merge_company("meta", rechecked, incoming, prior, checked, region)
     for job in rows:
+        if job["title"].startswith("Network Engineer"):
+            job["group"], job["cat"] = "engineering", GROUPS["engineering"]
         job["detailChecked"] = checked[:10]
         job["detailRevision"] = digest(job["sourceHashes"])
         if region == "jp":
@@ -232,7 +234,8 @@ def main():
         benchmark = None
     previous = read_js("refresh-status.js", "REFRESH").get("meta", {}).get("seen", {})
     with ThreadPoolExecutor(max_workers=1) as pool:
-        scan = pool.submit(feed_meta.scan, previous, checked)
+        japan_ids = [job["sourceId"] for job in read_js("data.js", "JOBS") if job["company"] == "meta"]
+        scan = pool.submit(feed_meta.scan, previous, checked, japan_ids)
         jp = refresh_region("jp", FEEDS, checked, scan, benchmark)
         us = refresh_region("us", {"openai":openai_us,"anthropic":anthropic_us,"google":google_us}, checked, scan, benchmark)
     if os.environ.get("GITHUB_OUTPUT"):

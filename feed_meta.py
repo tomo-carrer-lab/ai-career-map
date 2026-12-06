@@ -78,7 +78,7 @@ def regional_rows(url, data):
     return by_region
 
 
-def scan(previous, stamp, budget=120):
+def scan(previous, stamp, priority=(), budget=120):
     """Check membership daily. Prioritize unread postings, then the oldest detail."""
     urls = links()
     current = {LINK.fullmatch(url)[1]: url for url in urls}
@@ -92,8 +92,10 @@ def scan(previous, stamp, budget=120):
             return key, regional_rows(current[key], posting(current[key]))
         except (OSError, ValueError) as exc:
             return key, str(exc)
+    priority = {key for key in priority if key in current}
+    queue = sorted(current.keys() - priority, key=lambda k: (k in previous, seen[k], k))
     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-        for key, result in pool.map(check, sorted(current, key=lambda k: (seen[k], k))[:budget]):
+        for key, result in pool.map(check, [*sorted(priority), *queue[:budget]]):
             if isinstance(result, str):
                 failed.append(key)
                 continue

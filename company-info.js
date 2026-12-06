@@ -13,6 +13,6 @@ const HEADCOUNT = [
 const US_HEADCOUNT = [
   {name:'OpenAI',entries:[{entity:'サンフランシスコ本社単独',count:'人数未確認'}, {entity:'参考 · サンフランシスコ・ベイエリア全域',count:'4,310人',asOf:'2026年9月11日掲載',source:'San Francisco Business Times',url:'https://www.bizjournals.com/sanfrancisco/news/2026/09/11/private-companies-list-construction-tech-law.html'}]},
   {name:'Anthropic',entries:[{entity:'サンフランシスコ市内の複数オフィス',count:'2,500人超',asOf:'2026年11月18日掲載',note:'同社が取材に回答。本社ビル単独の内訳は未確認。',source:'The San Francisco Standard',url:'https://sfstandard.com/2026/11/18/anthropic-stock-debut-san-francisco/'}]},
-  {name:'Google',entries:[{entity:'マウンテンビュー市内 · Google LLC',count:'23,100人',asOf:'2025年6月期の市年次財務報告書 p.189',note:'市内の全拠点。Googleplex単独の内訳は未確認。',source:'City of Mountain View · Principal Employers',url:'https://www.mountainview.gov/home/showpublisheddocument/12666/639056544370000000'}]},
+  {name:'Google',entries:[{entity:'マウンテンビュー市内 · Google LLC',count:'推計23,100人',asOf:'2025年6月期の市年次財務報告書の集計',note:'市内の全拠点。Googleplex単独の内訳は未確認。',source:'City of Mountain View · Principal Employers',url:'https://www.mountainview.gov/home/showpublisheddocument/12666/639056544370000000'}]},
   {name:'Meta',entries:[{entity:'メンローパーク市内 · Meta',count:'15,110人',asOf:'2024–25年度の市年次財務報告書 p.229',note:'市内の全拠点。本社ビル単独の内訳は未確認。',source:'City of Menlo Park · Principal Employers',url:'https://www.menlopark.gov/files/sharedassets/public/v/1/administrative-services/documents/finance/annual-comprehensive-financial-reports/2025-city-of-menlo-park-acfr.pdf'}]}
 ];

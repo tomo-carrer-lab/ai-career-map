@@ -57,6 +57,9 @@ function updateRoute(scroll='auto'){
   const nextCompany=view==='map'&&Object.hasOwn(COMP,parts[1])?parts[1]:'';
   if(nextCompany!==company){query='';$('#query').value='';$('#mapQuery').value='';page=1}
   company=nextCompany;
+  for (const [id,region] of [['regionUS','us'],['regionJP','jp']]){
+    $('#'+id).href='?region='+region+mapHash(company);
+  }
   group=company&&Object.hasOwn(GROUPS,params.get('group'))&&companyJobs[company].some(j=>j.group===params.get('group'))?params.get('group'):'';
   if (explorerScope !== company + '/' + group) {
     groupPage=1;

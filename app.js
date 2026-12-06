@@ -178,9 +178,9 @@ const normalized=v=>String(v??'').normalize('NFKC').toLowerCase();
 const fields=j=>[j.short,j.title,COMP[j.company].name,j.cat,j.place,j.team,j.work,j.must,j.plus,j.experience,j.elig,focus[j.id]?.[0]].flat().filter(Boolean).join(' ');
 const searchable=new Map(JOBS.map(j=>[j.id,normalized(fields(j))]));
 const sorted=orderedJobs;
-const byFit=orderedJobs.slice().sort((a,b)=>assessFit(b).score-assessFit(a).score);
+const byFit=orderedJobs.slice().sort((a,b)=>assessFit(b).score-assessFit(a).score || Number(assessFit(b).verified)-Number(assessFit(a).verified));
 $('#fitOrder').addEventListener('change',()=>{page=1;renderList()});
-function logo(c){return '<span class="companyIcon '+c+'"><img src="'+c+'.svg" alt=""></span>'}
+function logo(c){return '<span class="companyIcon '+(c==='meta'?'meta-logo':c)+'"><img src="'+c+'.svg" alt=""></span>'}
 function saveButton(j){const on=saved.has(j.id);return '<button type="button" class="save '+(on?'on':'')+'" data-save="'+j.id+'" aria-pressed="'+on+'" aria-label="'+esc(j.title)+(on?' の保存を解除':' を保存')+'" title="'+(on?'保存を解除':'この求人を保存')+'">'+icon('bookmark')+'</button>'}
 function listBody(v){if(Array.isArray(v))return '<ul>'+v.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';return '<p>'+esc(v)+'</p>'}
 function row(j){return '<article class="jobrow"><button class="rowopen" data-job="'+j.id+'">'+logo(j.company)+'<span class="rowmain"><span class="jobcompany">'+COMP[j.company].name+'</span><strong class="rowtitle">'+esc(j.short)+'</strong><span class="originalTitle">'+esc(j.title)+'</span><span class="meta">'+esc(j.place)+' · '+esc(j.cat)+' · '+fitLabel(j)+(j.elig?' · 応募対象の指定あり':'')+'</span><span class="rowdesc">'+esc([j.work].flat().filter(Boolean).join(' '))+'</span></span></button>'+saveButton(j)+'</article>'}
@@ -252,7 +252,7 @@ function showSources(){
     const changes = st?.state === 'ok' ? '（新規 '+st.added+'・掲載終了 '+st.closed+'・変更 '+st.changed+'）' : '';
     return '<p><a target="_blank" rel="noopener noreferrer" href="'+esc(c.url)+'">'+c.name+' 公式採用情報'+(isUS&&key!=='google'?'（全勤務地）':'')+' ↗</a><br>最終確認 '+esc(checkLabel(key,true))+'（日本時間） · '+counts[key]+'件 '+changes+'</p>';
   }).join('');
-  $('#dialogContents').innerHTML='<div class="modalbody source"><div class="modalhead"><h2 id="dialogTitle">出典・更新状況</h2>'+closeBtn+'</div><p>'+areaLabel+'を勤務地に含む公式求人を毎日照合します。複数勤務地の募集は同じ求人IDにつき1件です。取得に失敗した会社は前回確認できた内容を表示します。Metaは公式一覧を毎日照合し、個別票を順次読み取ります。表示件数は勤務地を確認できた求人の件数です。</p>'+byCompany+'<p>仕事内容・応募条件は公式情報の日本語要約または自動翻訳です。一部は公式原文で表示します。年収は'+areaLabel+'勤務に適用される金額を対象とします。応募時は個別の募集要項をご確認ください。</p></div>';
+  $('#dialogContents').innerHTML='<div class="modalbody source"><div class="modalhead"><h2 id="dialogTitle">出典・更新状況</h2>'+closeBtn+'</div><p>'+areaLabel+'を勤務地に含む公式求人を毎日照合します。複数勤務地の募集は同じ求人IDにつき1件です。取得に失敗した会社は前回確認できた内容を表示します。Metaは公式一覧と確認済みの日本求人票を毎日照合し、ほかの個別票は順次読み取ります。表示件数は勤務地を確認できた求人の件数です。</p>'+byCompany+'<p>仕事内容・応募条件は公式情報の日本語要約または自動翻訳です。一部は公式原文で表示します。年収は'+areaLabel+'勤務に適用される金額を対象とします。応募時は個別の募集要項をご確認ください。</p></div>';
   dialog.showModal();
 }
 const freshness = $('#freshness');
