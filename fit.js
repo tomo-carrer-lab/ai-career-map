@@ -1,13 +1,22 @@
 'use strict';
 // Synonyms form one topic. Repeating the same term never increases a score.
 const fitTopics = [
-  ['消費者・市場調査', /market research|consumer (?:research|insights?)|primary research|survey (?:research|design)|user (?:research|behaviou?r)|ux research|市場調査|消費者.{0,7}調査|調査設計|質問票|利用者調査|ユーザー調査/i, '市場調査で、消費者に何をどう尋ねるかを設計し、結果を意思決定につなげる。'],
+  ['消費者・市場調査', /usability|UX researchers?|user experience research|market research|consumer (?:research|insights?)|primary research|survey (?:research|design)|user (?:research|behaviou?r)|ux research|市場調査|消費者.{0,7}調査|調査設計|質問票|利用者調査|ユーザー調査/i, '市場調査で、消費者に何をどう尋ねるかを設計し、結果を意思決定につなげる。'],
   ['計算社会科学・行動再現', /computational social science|silicon sampling|synthetic respondents?|agent.based model|human behavio[u]?r|計算社会科学|社会シミュレーション|シリコンサンプリング|デジタルツイン/i, 'AIで個人の回答を再現し、行動や意識をどこまで捉えられるかを研究する。'],
-  ['AI導入・評価', /\b(?:LLMs?|agentic|generative AI|AI tools?|AI.enabled|AI.native|applied AI)\b|model eval|生成AI|大規模言語モデル|AI.{0,8}(?:導入|評価|試作|活用)|評価データ/i, '生成AIを業務に導入し、出力の品質や再現性を評価する。'],
-  ['プロダクト企画', /product (?:manage|strateg|roadmap|design)|product lifecycle|プロダクト(?:企画|マネジメント|戦略)|製品企画|優先順位.{0,12}リリース/i, 'ユーザーの課題を調べ、開発の優先順位を決め、製品改善につなげる。'],
+  ['AI導入・評価', /\b(?:AI|artificial intelligence|machine learning|Gemini|LLMs?|agentic|generative AI|AI tools?|AI.enabled|AI.native|applied AI)\b|model eval|生成AI|大規模言語モデル|AI.{0,8}(?:導入|評価|試作|活用)|評価データ|機械学習/i, '生成AIを業務に導入し、出力の品質や再現性を評価する。'],
+  ['プロダクト企画', /product (?:manage|strateg|roadmaps?|design|requirements?)|product lifecycle|product lifecycle|プロダクト(?:企画|マネジメント|戦略)|製品企画|優先順位.{0,12}リリース/i, 'ユーザーの課題を調べ、開発の優先順位を決め、製品改善につなげる。'],
   ['効果測定・実験', /incrementality|experiment(?:s|ation)?|measurement|a\/b test|statistical analysis|広告効果|効果測定|実験|統計分析|リフト実験/i, '本人とAIの回答の一致度や相関を測り、条件による違いを検証する。'],
-  ['法人提案・部門連携', /solutions? selling|enterprise sales|client relationships?|cross.functional|stakeholder|顧客.{0,8}提案|部門.{0,4}(?:横断|連携)|法人営業/i, '顧客へのAIソリューション提案と、事業・開発部門をまたぐプロジェクトを進める。']
+  ['部門連携', /cross.functional|stakeholder|部門.{0,4}(?:横断|連携)/i, '事業・開発部門をまたいで意思決定と実行を支える。'],
+  ['法人営業・提案', /consultative sales|enterprise sales|account (?:manage|strateg|executive)|sales (?:cycle|pitch|pipeline|target)|quota.carrying|pitch(?:ing)? solutions|prospective customers|customer outreach|提案営業|法人営業|新規顧客|顧客.{0,8}提案/i, '法人の課題を聞き、AIソリューションの提案・受注につなげる。'],
+  ['プロジェクト推進・PMO', /(?:program|project) (?:manag|lead|delivery|plan)|workstreams?|milestones?|delivery roadmap|プロジェクト(?:の)?(?:管理|推進|計画)|進行管理|プログラム管理|PMO/i, '複数チームの進捗と品質を管理し、顧客・開発間で要件をすり合わせる。'],
+  ['新規事業・顧客開拓', /business development|new business|new customer acquisition|greenfield|new markets?|market expansion|go.to.market|growth opportunities|pipeline generation|新規事業|新規開拓|事業開発|市場開拓/i, '新しい製品やサービスの市場機会を見つけ、顧客に提案して事業化を進める。'],
+  ['事業戦略・営業企画', /go.to.market|\bGTM\b|business (?:strategy|strategies|plans?)|sales (?:strategy|operations)|strategy and operations|strategic planning|事業戦略|営業企画|市場投入戦略/i, '市場・顧客データを基に経営層に施策を提案し、関係部門と実行する。'],
+  ['パートナー開発', /partner(?:ship)? (?:development|management|strategy)|strategic partnerships?|joint business plans?|partner ecosystem|partner sales|提携先|協業|パートナー.{0,5}(?:開拓|戦略|管理)/i, '社外の関係者と課題を整理し、事業開発・共同提案につなげる。']
 ];
+const careerAxes = {
+  'AI':'AI導入・評価', '営業':'法人営業・提案', '新規':'新規事業・顧客開拓', '戦略':'事業戦略・営業企画',
+  '推進':'プロジェクト推進・PMO', '製品':'プロダクト企画', '提携':'パートナー開発', '調査':'消費者・市場調査', '測定':'効果測定・実験', '研究':'計算社会科学・行動再現'
+};
 const fitParts = value => [value].flat(Infinity).filter(Boolean).map(String);
 const fitReviews = {
   '1594361795310835': [4,2,8,'利用者の行動から成長機会を見つけ、実験を設計し、結果を製品の発売判断につなげる。ユーザー理解・定量検証・PdMの経験を同時に生かせる。','分析または製品職4年以上に加え、SQL等でデータを扱った実務と実験を主導した経験も各4年以上。担当期間と成果の確認が必要。'],
@@ -36,44 +45,67 @@ function fitFingerprint(job) {
 }
 function assessFit(job) {
   if (fitCache.has(job)) return fitCache.get(job);
-  const tasks=fitParts(job.work), requirements=fitParts([job.must,job.experience,job.elig]);
+  const source=job.googleRole;
+  const tasks=fitParts([job.work,source?.duties]), requirements=fitParts([job.must,source?.minimum,job.experience,job.elig]);
+  const entry=job.company==='google' ? googleReviews[job.sourceId] : undefined;
+  const review=entry && entry.revision===source?.revision ? entry : null;
   const duties=tasks.join(' '), required=requirements.join(' ');
   const allText=[job.title,duties,required,...fitParts(job.plus),...fitParts(job.officialText)].join(' ');
   const topics=fitTopics.filter(([,re])=>re.test(allText));
   const aligned=fitTopics.filter(([,re])=>re.test(duties));
   const relevant=fitTopics.filter(([,re])=>re.test(required));
-  const core=aligned.filter(([label])=>label!== '法人提案・部門連携').length;
-  const words=Math.min(3,topics.length);
+  const core=aligned.filter(([label])=>label!== '部門連携').length;
+  const words=Math.min(3,review ? review.axes.length : topics.length);
   const key=fitReviews[job.sourceId]?job.sourceId:job.id;
-  const verified=fitReviews[key] && fitVersions[key]===fitFingerprint(job);
+  const verified=!!review || (job.company!=='google' && fitReviews[key] && fitVersions[key]===fitFingerprint(job));
   let work=Math.min(4,core+(aligned.length?1:0)), qualification=Math.min(2,relevant.length);
   let cap=8, rationale=tasks.find(t=>aligned.some(([,re])=>re.test(t))) || tasks[0];
   let condition=requirements.find(t=>/\d.{0,6}(?:years|年)|doctor|ph\.?d|博士|修士/i.test(t)) || requirements[0];
   let capReason='自動仮評価の上限';
   if (verified) {
-    [work,qualification,cap,rationale,condition]=fitReviews[key];
+    if (review) {
+      ({work,qualification,cap,reason:rationale,condition}=review);
+    } else {
+      [work,qualification,cap,rationale,condition]=fitReviews[key];
+    }
     capReason='個別評価で応募条件を考慮';
   }
   else if (/(?:currently|actively) (?:enrolled|pursuing).{0,55}(?:ph\.?d|doctor)|博士課程.{0,8}(?:在籍|在学)|経済学の博士号/i.test(required) || /intern.*\(phd\)/i.test(job.title)) {cap=4; capReason='博士号・博士課程の条件';}
   else if (/\b(?:1[0-9]|[2-9][0-9])\+? years|(?:1[0-9]|[2-9][0-9])年以上/i.test(required)) {cap=6; capReason='10年以上の経験条件';}
   if (!verified && /optical|silicon design|asic|firmware|electrical engineer|dental|attorney|legal counsel|network engineer|光伝送|回路設計|弁護士/.test(job.title.toLowerCase())) {cap=4; capReason='プロフィールで専門経験を確認できない職種';}
-  const result={score:Math.max(1,Math.min(cap,words+work+qualification)),words,work,qualification,cap,capReason,topics,aligned,relevant,verified:!!verified,rationale,condition};
+  const axes=review ? review.axes : Object.keys(careerAxes).filter(axis=>topics.some(([label])=>label===careerAxes[axis]));
+  const overlap=review ? (work===4?'direct':work===3?'adjacent':work?'partial':'none') :
+    aligned.some(([label])=>label!=='部門連携') ? 'adjacent' : axes.length || aligned.length ? 'partial' : 'none';
+  const specialist=!verified && job.company==='google' && /software engineer|hardware engineer|network engineer|data center technician|electrical engineer|attorney|counsel/i.test(job.title);
+  if (specialist) {
+    cap=Math.min(cap,5);
+    capReason='専門職の主要要件を経験と照合する必要あり';
+  }
+  const result={fromGoogle:job.company==='google',axes,overlap:specialist && overlap==='adjacent'?'partial':overlap,review,score:Math.max(1,Math.min(cap,words+work+qualification)),words,work,qualification,cap,capReason,topics,aligned,relevant,verified:!!verified,rationale,condition};
   fitCache.set(job,result);
   return result;
 }
 function fitLabel(job){return 'マッチ度 '+assessFit(job).score+' / 10'}
 function fitSummary(f) {
   if (f.verified) return f.rationale;
-  if (f.aligned.length) return '担当業務に「'+f.aligned.map(([label])=>label).join('」「')+'」との接点。';
+  if (f.aligned.length) {
+    const labels=f.aligned.map(([label])=>label).join('」「');
+    if (f.fromGoogle && f.rationale) {
+      const duty=f.rationale.split(/(?<=[。.!?])\s*/u).find(line=>f.aligned.some(([,pattern])=>pattern.test(line))) || f.rationale;
+      const excerpt=duty.length>160 ? duty.slice(0,160)+'…' : duty;
+      return '「'+labels+'」に接点。担当業務から：'+excerpt;
+    }
+    return '担当業務に「'+labels+'」との接点。';
+  }
   if (f.topics.length) return '「'+f.topics[0][0]+'」の記載あり。担当業務欄での一致は0件。';
-  return 'プロフィールの6テーマに一致する記述を検出できませんでした。';
+  return 'プロフィールのテーマに一致する記述を検出できませんでした。';
 }
 function fitDetail(job) {
   const f=assessFit(job);
   const subtotal=f.words+f.work+f.qualification;
   const limit=subtotal>f.cap ? '小計'+subtotal+'点 → 上限を適用して'+f.score+'点' :
     subtotal===0 ? '小計0点 → 表示の最低点は1点' : '小計'+subtotal+'点 → '+f.score+'点';
-  const fields=[['担当業務',job.work],['応募条件',job.must],['経験',job.experience],['応募対象',job.elig],
+  const fields=[['担当業務の原文',job.googleRole?.duties],['必須条件の原文',job.googleRole?.minimum],['担当業務',job.work],['応募条件',job.must],['経験',job.experience],['応募対象',job.elig],
     ['歓迎条件',job.plus],['職種名',job.title],['公式原文',job.officialText]];
   const evidence=f.topics.map(([label,pattern,profile])=>{
     for(const [field,value] of fields) {
@@ -90,8 +122,8 @@ function fitDetail(job) {
   });
   const scope=f.verified?'個別評価':'自動仮評価';
   const labels=matches=>matches.map(([label])=>label).join('、') || '一致なし';
-  const criteria=f.verified?'担当業務と応募条件の評点は、上の個別評価と下の確認点に基づく。':
-    '担当業務は一致があれば1点、法人提案・部門連携以外の一致テーマごとにさらに1点（最大4点）。応募条件は一致テーマごとに1点（自動評価は最大2点）。';
+  const criteria=f.review?'個別に確認した接点は「'+(f.axes.map(a=>careerAxes[a]).join('・') || '該当なし')+'」。1テーマ1点、最大3点。担当業務・応募条件は個別コメントに基づく。下記は求人票の補足用キーワード。':f.verified?'担当業務と応募条件の評点は、上の個別評価と下の確認点に基づく。':
+    '担当業務は一致があれば1点、部門連携以外の一致テーマごとにさらに1点（最大4点）。応募条件は一致テーマごとに1点（自動評価は最大2点）。';
   return '<section class="dtSection fit-panel"><h3>'+fitLabel(job)+'</h3><small>'+scope+'</small><p>'+esc(fitSummary(f))+'</p>'+
     '<dl class="fit-breakdown"><div><dt>一致テーマ</dt><dd>'+f.words+' / 3</dd></div><div><dt>担当業務</dt><dd>'+f.work+' / 4</dd></div><div><dt>応募条件</dt><dd>'+f.qualification+' / 3</dd></div></dl>'+
     '<p><b>'+limit+'</b><br><small>'+esc(f.capReason)+'（上限'+f.cap+'点）</small></p>'+

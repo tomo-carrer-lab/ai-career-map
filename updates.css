@@ -78,3 +78,17 @@
 .fit-evidence blockquote {margin:3px 0;padding-left:9px;border-left:2px solid var(--mint);overflow-wrap:anywhere}
 .fit-evidence mark {background:#294c44;color:#b5f8de}
 @media(max-width:700px){.profile-grid,.profile-topics{grid-template-columns:1fr}.profile-grid{gap:0}}
+
+.google-filters{display:flex;flex-wrap:wrap;margin:0 0 1rem}
+.google-filters .select{max-width:100%}
+.explore-google{margin:0 0 12px}
+.review-meta,.rank-condition{display:block;font-size:.83rem;line-height:1.6;white-space:normal}
+.review-meta{color:var(--mint);margin-top:.25rem}
+.rank-condition{color:var(--muted);margin-top:.3rem}
+.rank-entry .rowdesc{display:block;white-space:normal;overflow:visible}
+
+.score-badge{display:inline-flex;align-items:baseline;justify-content:center;gap:2px;flex-shrink:0;min-width:3.4rem;padding:5px 6px;color:#b1f4de;background:#183435;border:1px solid #39605c;border-radius:9px;font:600 .8rem var(--mono);white-space:nowrap}
+.score-badge b,.ins-header .score-badge b{display:inline;color:#c6ffe8;font:700 1.45rem var(--mono)}
+.ins-detail-header .score-badge{margin-left:auto}
+.rank-entry{display:block}
+@media(max-width:790px){.drilled #inspector:not(.role-detail){order:-1}.drilled #sideDirectory{min-height:100px}}

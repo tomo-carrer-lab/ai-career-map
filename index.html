@@ -3,6 +3,7 @@
 <main class="shell"><section id="map" class="view">
 <nav class="region-switch" aria-label="求人の勤務地"><a id="regionJP" href="?region=jp#map">日本国内</a><a id="regionUS" href="?region=us#map">海外（米国）</a></nav>
 <div class="intro"><div><div class="eyeline"><span class="tick"></span> JAPAN CAREERS</div><h1>日本のAI求人マップ<span class="mint">.</span></h1><p>会社のバブルを開いて、職種ごとの求人・応募条件・年収を見比べる。</p></div><div class="asof" id="freshness" aria-label="各社の求人最終確認日時"></div></div>
+<p class="explore-google"><a class="profile-link" href="#ranking?pool=google">Googleで経験を生かせる求人を見る →</a></p>
 <div class="topgrid" id="explorer">
 <section class="mapcard panel" aria-labelledby="mapTitle"><div class="cardhead"><h2 id="mapTitle"></h2><span class="geo"><i data-icon="pin"></i>日本国内</span></div>
 <div class="maptools" id="mapTools" hidden><div id="crumbs" aria-label="マップの現在地"></div><label class="mapsearch"><i data-icon="search"></i><input type="search" id="mapQuery" aria-label="企業内の求人を検索" placeholder="この企業の求人・スキルを検索"></label></div>
@@ -10,21 +11,22 @@
 <button type="button" id="detailShade" data-detail-back tabindex="-1" hidden aria-label="求人詳細を閉じる"></button><aside class="panel picks" id="inspector" aria-label="求人の一覧と詳細" tabindex="-1"></aside>
 </div>
 <section class="listsec" id="listing"><div class="listhead"><div><div class="eyeline"><span class="tick"></span> JOB DIRECTORY</div><h2>求人一覧 <span class="number" id="matchCount"></span></h2></div><div class="sourceCount" id="scopeLabel"></div></div>
-<div class="filters"><label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="職種・スキルで検索" aria-label="職種・スキル検索"></label><label class="select"><span>職種</span><select id="category" aria-label="職種で絞り込み"></select></label><label class="select"><span>並び順</span><select id="fitOrder"><option value="default">標準</option><option value="fit">マッチ度順</option></select></label><button type="button" class="reset" id="reset">条件をクリア</button></div>
+<div class="filters"><label class="search"><i data-icon="search"></i><input type="search" id="query" placeholder="職種・スキルで検索" aria-label="職種・スキル検索"></label><label class="select"><span>職種</span><select id="category" aria-label="職種で絞り込み"></select></label><label class="select"><span>並び順</span><select id="fitOrder"><option value="fit" selected>マッチ度が高い順</option><option value="default">標準</option></select></label><button type="button" class="reset" id="reset">条件をクリア</button></div>
 <div class="chips" id="companies" aria-label="企業で絞り込み"></div><div id="joblist" class="joblist"></div><div class="pagination" id="pagination"></div></section>
 </section>
 <section id="ranking" class="view" hidden>
 <nav class="region-switch" aria-label="ランキングの勤務地"><a id="rankJP" href="?region=jp#ranking">日本国内</a><a id="rankUS" href="?region=us#ranking">海外（米国）</a></nav>
 <div class="intro"><div><h1>おすすめ点数順<span class="mint">.</span></h1><p id="rankingScope"></p><a class="profile-link" href="#profile">採点の前提となる研究・転職軸を見る →</a></div></div>
+<div class="filters google-filters"><label class="select"><span>対象</span><select id="rankingPool"><option value="all">全社の求人</option><option value="google">Googleで経験を生かせる求人</option><option value="inventory">Google全求人</option></select></label><label class="select"><span>経験・関心</span><select id="rankingAxis"><option value="">すべて</option></select></label><label class="select"><span>担当業務との接点</span><select id="rankingOverlap"><option value="">すべて</option><option value="direct">直接生かせる</option><option value="adjacent">応用できる</option><option value="partial">部分的な接点</option><option value="none">接点未確認</option></select></label></div>
 <div id="rankingList" class="joblist"></div><nav id="rankingPages" class="pagination" aria-label="ランキングのページ"></nav></section>
 <section id="profile" class="view" hidden aria-labelledby="profileTitle">
 <div class="intro"><div><h1 id="profileTitle">トモの研究・転職軸<span class="mint">.</span></h1><p>求人を選ぶときに大事にしていることと、マッチ度の根拠にしている研究・実務経験。</p></div></div>
 <div class="profile-grid">
 <section class="panel profile-card"><h2>いま研究している問い</h2><p class="profile-question">AIは、一人ひとりの意見や購買意向をどこまで再現できるか？</p><p>東京科学大学の社会人修士課程で、計算社会科学（CSS）と技術経営（MOT）を学んでいる。関心の中心は、本人の回答を予測する「個人のデジタルツイン」。集団の平均が似ていても、一人ひとりの答えまで合っているかは別に確かめたい。</p><p>研究計画では、音声またはテキストでAIがインタビューし、その内容から作ったツインに本人と同じ質問をする。回答の一致度や順位の相関を測り、聞き方によって再現性がどう変わるかを調べたい。</p></section>
-<section class="panel profile-card"><h2>次の仕事でやりたいこと</h2><h3>AI研究者として働く</h3><p>人とAIの関わりを、調査・実験・行動データから検証したい。モデルの回答を人間の回答と比較し、どんな場面で信頼できるかを測る仕事に関心がある。</p><h3>研究者と一緒に製品をつくる</h3><p>市場調査、AIの業務導入、PdM、新規事業開発の経験を生かし、研究成果をユーザーが使える製品にする道も考えている。</p><p>特に関心があるのはOpenAIとAnthropic。まず日本勤務を軸に、米国の研究職や研究チームに近い職種も比較している。</p></section>
+<section class="panel profile-card"><h2>次の仕事でやりたいこと</h2><h3>AI研究者として働く</h3><p>人とAIの関わりを、調査・実験・行動データから検証したい。モデルの回答を人間の回答と比較し、どんな場面で信頼できるかを測る仕事に関心がある。</p><h3>研究者と一緒に製品をつくる</h3><p>市場調査、AIの業務導入、PdM、新規事業開発の経験を生かし、研究成果をユーザーが使える製品にする道も考えている。</p><p>楽天ではPdMとして、AI消費者を用いたBtoCプロダクトのUI/UX評価を推進。AIソリューション営業やPMOの経験を生かせる事業戦略・営業・提携にも関心がある。特に関心があるのはOpenAI、Google、Anthropic。まず日本勤務を軸に、米国の研究職や研究チームに近い職種も比較している。</p></section>
 </div>
-<section class="panel profile-card"><h2>求人票と照合する6つのテーマ</h2><dl id="profileTopics" class="profile-topics"></dl></section>
-<section class="panel profile-card"><h2>マッチ度の読み方</h2><p>テーマの一致を3点、担当業務との重なりを4点、応募条件との接点を3点として合計する。同じテーマの単語を何度見つけても、テーマ点は1点。勤務地は日米の切り替えで選び、企業の志望順位や報酬は加点に使わない。</p><p>自動仮評価では、応募条件に書かれたテーマの一致で最大2点を付ける。必要年数や学位の充足は応募前の確認事項。個別に読んだ求人には、その職務と条件を踏まえた評点とコメントを表示する。</p><a class="profile-link" href="#ranking">おすすめ点数順で求人を見る →</a></section>
+<section class="panel profile-card"><h2>求人票と照合する研究・実務経験</h2><dl id="profileTopics" class="profile-topics"></dl></section>
+<section class="panel profile-card"><h2>マッチ度の読み方</h2><p>テーマの一致を3点、担当業務との重なりを4点、応募条件との接点を3点として合計する。同じテーマの単語を何度見つけても、テーマ点は1点。勤務地は日米の切り替えで選び、企業の志望順位や報酬は加点に使わない。</p><p>自動仮評価では、応募条件に書かれたテーマの一致で最大2点を付ける。必要年数や学位の充足は応募前の確認事項。Googleの個別評価では、公式の職務・必須条件を読み、経験を直接生かせる業務は4点、別分野で応用できる業務は3点、一部が重なる業務は1〜2点としている。応募条件は、経験との具体的な接点と未確認事項を併記する。営業年数や学位の判定には、応募時に本人の確認が必要。</p><a class="profile-link" href="#ranking">おすすめ点数順で求人を見る →</a></section>
 </section>
 <section id="compare" class="view" hidden><div class="intro"><div><div class="eyeline"><span class="tick"></span> ROLE COMPARISON</div><h1>応募要件を比較<span class="mint">.</span></h1><p>関心のある仕事を選ぶと、各求人で任されることと、応募前に確認したい経験を見比べられます。</p></div></div><div class="chips pathways" id="paths"></div><div id="comparison"></div></section>
 <section id="saved" class="view" hidden><div class="intro"><div><div class="eyeline"><span class="tick"></span> SHORTLIST</div><h1>保存した求人<span class="mint">.</span></h1><p>気になる求人をこのブラウザに保存して、あとから応募要件を確認できます。</p></div></div><div id="savedList" class="joblist"></div></section>
@@ -45,4 +47,4 @@ const prefix = usRegion ? 'us-' : '';
 document.write('<script src="'+prefix+'refresh-status.js"><\/script><script src="'+prefix+'data.js"><\/script>');
 </script>
 <script>const HISTORY = typeof REFRESH === 'undefined' ? [] : REFRESH.days || [];</script>
-<script src="company-info.js"></script><script src="layout.js"></script><script src="fit.js"></script><script src="app.js"></script><script src="explorer.js"></script><script src="updates.js"></script></body></html>
+<script src="company-info.js"></script><script src="layout.js"></script><script src="google-reviews.js"></script><script src="fit.js"></script><script src="app.js"></script><script src="explorer.js"></script><script src="updates.js"></script></body></html>

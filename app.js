@@ -160,7 +160,14 @@ $('#fitOrder').addEventListener('change',()=>{page=1;renderList()});
 function logo(c){return '<span class="companyIcon '+(c==='meta'?'meta-logo':c)+'"><img src="'+c+'.svg" alt=""></span>'}
 function saveButton(j){const on=saved.has(j.id);return '<button type="button" class="save '+(on?'on':'')+'" data-save="'+j.id+'" aria-pressed="'+on+'" aria-label="'+esc(j.title)+(on?' の保存を解除':' を保存')+'" title="'+(on?'保存を解除':'この求人を保存')+'">'+icon('bookmark')+'</button>'}
 function listBody(v){if(Array.isArray(v))return '<ul>'+v.map(t=>'<li>'+esc(t)+'</li>').join('')+'</ul>';return '<p>'+esc(v)+'</p>'}
-function row(j, showReason=false){return '<article class="jobrow"><button class="rowopen" data-job="'+j.id+'">'+logo(j.company)+'<span class="rowmain"><span class="jobcompany">'+COMP[j.company].name+'</span><strong class="rowtitle">'+esc(j.short)+'</strong><span class="originalTitle">'+esc(j.title)+'</span><span class="meta">'+esc(j.place)+' · '+esc(j.cat)+' · '+fitLabel(j)+(j.elig?' · 応募対象の指定あり':'')+'</span><span class="rowdesc">'+esc(showReason===true ? fitSummary(assessFit(j)) : [j.work].flat().filter(Boolean).join(' '))+'</span></span></button>'+saveButton(j)+'</article>'}
+function scoreBadge(j){
+ return '<span class="score-badge" aria-label="'+fitLabel(j)+'"><b>'+assessFit(j).score+'</b><span>/10</span></span>';
+}
+function row(j, showReason=false){
+ const fit=assessFit(j);
+ const context=showReason===true?'<span class="review-meta">'+(fit.verified?'個別評価':'自動仮評価')+' · '+overlapLabels[fit.overlap]+(fit.axes.length?' · '+esc(fit.axes.map(a=>careerAxes[a]).join('／')):'')+'</span>':'';
+ const gap=showReason===true && fit.condition ? '<span class="rank-condition">確認点　'+esc(fit.condition)+'</span>':'';
+ return '<article class="jobrow"><button class="rowopen" data-job="'+j.id+'">'+scoreBadge(j)+'<span class="rowmain"><span class="jobcompany">'+COMP[j.company].name+'</span><strong class="rowtitle">'+esc(j.short)+'</strong><span class="originalTitle">'+esc(j.title)+'</span><span class="meta">'+esc(j.place)+' · '+esc(j.cat)+(j.elig?' · 応募対象の指定あり':'')+'</span>'+context+'<span class="rowdesc">'+esc(showReason===true ? fitSummary(assessFit(j)) : [j.work].flat().filter(Boolean).join(' '))+'</span>'+gap+'</span></button>'+saveButton(j)+'</article>'}
 function renderCompanyBubbles(){
  const geometry={google:[295,153],openai:[113,78],anthropic:[113,229],meta:[485,151]};
  const maxCount=Math.max(1,...Object.values(counts));
@@ -190,19 +197,50 @@ function picksHTML(){
    return '<button type="button" class="pick featured-pick" data-job="'+esc(job.id)+'"><span class="txt"><span class="tagline">'+esc(COMP[job.company].name)+' · '+fitLabel(job)+'</span><strong>'+esc(job.short||job.title)+'</strong><span class="tagline">'+esc(summary)+'</span></span>'+icon('chev')+'</button>';
  }).join('');
 }
+const overlapLabels={direct:'直接生かせる',adjacent:'応用できる',partial:'部分的な接点',none:'接点未確認'};
+const rankFilters={pool:$('#rankingPool'),axis:$('#rankingAxis'),overlap:$('#rankingOverlap')};
+for(const [axis,label] of Object.entries(careerAxes)) rankFilters.axis.add(new Option(label,axis));
+function rankingHash(pageNumber=1) {
+  const params=new URLSearchParams();
+  for(const [key,select] of Object.entries(rankFilters)){
+    if(select.value && select.value!=='all') params.set(key,select.value);
+  }
+  if(pageNumber>1) params.set('page',pageNumber);
+  return '#ranking'+(params.size?'?'+params:'');
+}
+for(const select of Object.values(rankFilters)) {
+  select.addEventListener('change',()=>{
+    if(rankFilters.pool.value==='google' && rankFilters.overlap.value==='none'){
+      if(select===rankFilters.overlap) rankFilters.pool.value='inventory';
+      else rankFilters.overlap.value='';
+    }
+    location.hash=rankingHash();
+  });
+}
 function renderRanking(){
- const pages=Math.max(1,Math.ceil(byFit.length/size));
- const requested=Number(new URLSearchParams(location.hash.split('?')[1]).get('page'));
- const current=Math.min(pages,Math.max(1,Number.isSafeInteger(requested)?requested:1));
- const offset=(current-1)*size;
- $('#rankingScope').textContent=areaLabel+'勤務 · 全'+Object.keys(COMP).length+'社の'+byFit.length.toLocaleString('ja-JP')+'件。点数が同じ場合は、求人票を個別に確認した求人を先に表示します。';
- $('#rankingList').innerHTML=byFit.slice(offset,offset+size).map(job=>{
-   const fit=assessFit(job);
-   return '<div class="rank-entry"><div class="rank-score">'+fit.score+'<small> / 10</small></div>'+row(job,true)+'</div>';
- }).join('');
- const link=(n,label)=>'<a href="#ranking?page='+n+'">'+label+'</a>';
- $('#rankingPages').innerHTML=(current>1?link(current-1,'前へ'):'')+'<span>'+current+' / '+pages+'</span>'+(current<pages?link(current+1,'次へ'):'');
-
+  const params=new URLSearchParams(location.hash.split('?')[1]);
+  for(const [key,select] of Object.entries(rankFilters)){
+    const selected=params.get(key);
+    select.value=[...select.options].some(o=>o.value===selected)?selected:select.options[0].value;
+  }
+  const pool=rankFilters.pool.value, axis=rankFilters.axis.value, overlap=rankFilters.overlap.value;
+  const regionJobs=pool==='all'?byFit:byFit.filter(j=>j.company==='google');
+  const jobs=regionJobs.filter(job=>{
+    const f=assessFit(job);
+    return (pool!=='google'||f.overlap!=='none') && (!axis||f.axes.includes(axis)) && (!overlap||f.overlap===overlap);
+  });
+  const pages=Math.max(1,Math.ceil(jobs.length/size));
+  const requested=Number(params.get('page'));
+  const current=Math.min(pages,Math.max(1,Number.isSafeInteger(requested)?requested:1));
+  const offset=(current-1)*size;
+  const reviewed=regionJobs.filter(j=>assessFit(j).verified).length;
+  $('#rankingScope').textContent=areaLabel+'勤務 · '+(pool==='all'?'全社':'Google')+' '+regionJobs.length.toLocaleString('ja-JP')+'件中 '+jobs.length.toLocaleString('ja-JP')+'件を表示。対象全体の個別評価 '+reviewed+'件、求人票からの自動仮評価 '+(regionJobs.length-reviewed)+'件。';
+  $('#rankingList').innerHTML=jobs.slice(offset,offset+size).map(job=>{
+    return '<div class="rank-entry">'+row(job,true)+'</div>';
+  }).join('') || '<p class="empty">この条件に合う求人はありません。経験・関心や接点の条件を変更できます。</p>';
+  const link=(n,label)=>'<a href="'+esc(rankingHash(n))+'">'+label+'</a>';
+  $('#rankingPages').innerHTML=jobs.length?(current>1?link(current-1,'前へ'):'')+'<span>'+current+' / '+pages+'</span>'+(current<pages?link(current+1,'次へ'):''):'';
+  for(const [id,region] of [['rankJP','jp'],['rankUS','us']]) $('#'+id).href='?region='+region+rankingHash();
 }
 function renderList(){
  $('#companies').innerHTML=['',...Object.keys(COMP)].map(c=>'<button type="button" class="chip '+(company===c?'on':'')+'" aria-pressed="'+(company===c)+'" data-company="'+c+'">'+(c?'<b class="dot" style="--dot:'+COMP[c].color+'"></b>'+COMP[c].name:'すべて')+' <em>'+(c?counts[c]:JOBS.length)+'</em></button>').join('');
@@ -220,7 +258,7 @@ function renderComparison(){
  if(!paths[activePath].length){$('#comparison').innerHTML='<div class="empty">この地域でこのテーマに一致する求人はありません。</div>';return}
  $('#comparison').innerHTML='<div class="comparegrid">'+paths[activePath].filter(id=>INDEX.has(id)).map(id=>{const j=INDEX.get(id);return '<article class="comparecard"><div class="companyline">'+logo(j.company)+COMP[j.company].name+'</div><h3>'+esc(j.title)+'</h3><div class="meta">'+esc(j.place)+'</div><dl><dt>仕事内容</dt><dd>'+esc([j.work].flat().filter(Boolean).join(' '))+'</dd><dt>主な応募条件・経験</dt><dd>'+esc([j.must,j.experience].flat().filter(Boolean).join(' '))+'</dd><dt>応募準備のポイント</dt><dd>'+esc((!j.automaticText && focus[id]?.[1]) || comparisonThemes.find(t=>t.label===activePath).prompt)+'</dd></dl><button class="outline" data-job="'+id+'">募集要件の詳細</button></article>'}).join('')+'</div>';
 }
-function renderSaved(){$('#savedCount').textContent=saved.size;$('#savedList').innerHTML=saved.size?[...saved].map(id=>row(INDEX.get(id))).join(''):'<div class="empty">保存した求人はまだありません。<br>求人一覧のブックマークを押すと、ここから見返せます。 <a class="bodylink" href="#listing">求人一覧へ</a></div>'}
+function renderSaved(){$('#savedCount').textContent=saved.size;$('#savedList').innerHTML=saved.size?byFit.filter(j=>saved.has(j.id)).map(j=>row(j)).join(''):'<div class="empty">保存した求人はまだありません。<br>求人一覧のブックマークを押すと、ここから見返せます。 <a class="bodylink" href="#listing">求人一覧へ</a></div>'}
 function section(title,body){return body&&body.length?'<section class="dtSection"><h3>'+title+'</h3>'+listBody(body)+'</section>':''}
 const closeBtn='<button class="close" data-close aria-label="閉じる">'+icon('close')+'</button>';
 const dialog=$('#modal');

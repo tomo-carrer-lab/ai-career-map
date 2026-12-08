@@ -136,6 +136,8 @@ def merge_company(company, before, incoming, prior, checked, region="jp", transl
             j["automaticText"] = True
         if edited: updated += 1
         if not old: added += 1
+        if company == "google":
+            j["googleRole"] = {"revision": checks["source_revision"], "duties": raw["work"], "minimum": raw["must"]}
         j["sourceHashes"] = checks
         j["_terms"] = raw.get("source_text", [])
         rows.append(j)
