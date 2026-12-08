@@ -1,12 +1,12 @@
 'use strict';
 // Synonyms form one topic. Repeating the same term never increases a score.
 const fitTopics = [
-  ['消費者・市場調査', /market research|consumer (?:research|insights?)|primary research|survey (?:research|design)|user (?:research|behaviou?r)|ux research|市場調査|消費者.{0,7}調査|調査設計|質問票|利用者調査|ユーザー調査/i],
-  ['計算社会科学・行動再現', /computational social science|silicon sampling|synthetic respondents?|agent.based model|human behavio[u]?r|計算社会科学|社会シミュレーション|シリコンサンプリング|デジタルツイン/i],
-  ['AI導入・評価', /\b(?:LLMs?|agentic|generative AI|AI tools?|AI.enabled|AI.native|applied AI)\b|model eval|生成AI|大規模言語モデル|AI.{0,8}(?:導入|評価|試作|活用)|評価データ/i],
-  ['プロダクト企画', /product (?:manage|strateg|roadmap|design)|product lifecycle|プロダクト(?:企画|マネジメント|戦略)|製品企画|優先順位.{0,12}リリース/i],
-  ['効果測定・実験', /incrementality|experiment(?:s|ation)?|measurement|a\/b test|statistical analysis|広告効果|効果測定|実験|統計分析|リフト実験/i],
-  ['法人提案・部門連携', /solutions? selling|enterprise sales|client relationships?|cross.functional|stakeholder|顧客.{0,8}提案|部門.{0,4}(?:横断|連携)|法人営業/i]
+  ['消費者・市場調査', /market research|consumer (?:research|insights?)|primary research|survey (?:research|design)|user (?:research|behaviou?r)|ux research|市場調査|消費者.{0,7}調査|調査設計|質問票|利用者調査|ユーザー調査/i, '市場調査で、消費者に何をどう尋ねるかを設計し、結果を意思決定につなげる。'],
+  ['計算社会科学・行動再現', /computational social science|silicon sampling|synthetic respondents?|agent.based model|human behavio[u]?r|計算社会科学|社会シミュレーション|シリコンサンプリング|デジタルツイン/i, 'AIで個人の回答を再現し、行動や意識をどこまで捉えられるかを研究する。'],
+  ['AI導入・評価', /\b(?:LLMs?|agentic|generative AI|AI tools?|AI.enabled|AI.native|applied AI)\b|model eval|生成AI|大規模言語モデル|AI.{0,8}(?:導入|評価|試作|活用)|評価データ/i, '生成AIを業務に導入し、出力の品質や再現性を評価する。'],
+  ['プロダクト企画', /product (?:manage|strateg|roadmap|design)|product lifecycle|プロダクト(?:企画|マネジメント|戦略)|製品企画|優先順位.{0,12}リリース/i, 'ユーザーの課題を調べ、開発の優先順位を決め、製品改善につなげる。'],
+  ['効果測定・実験', /incrementality|experiment(?:s|ation)?|measurement|a\/b test|statistical analysis|広告効果|効果測定|実験|統計分析|リフト実験/i, '本人とAIの回答の一致度や相関を測り、条件による違いを検証する。'],
+  ['法人提案・部門連携', /solutions? selling|enterprise sales|client relationships?|cross.functional|stakeholder|顧客.{0,8}提案|部門.{0,4}(?:横断|連携)|法人営業/i, '顧客へのAIソリューション提案と、事業・開発部門をまたぐプロジェクトを進める。']
 ];
 const fitParts = value => [value].flat(Infinity).filter(Boolean).map(String);
 const fitReviews = {
@@ -19,7 +19,7 @@ const fitReviews = {
   '1107571295091375': [0,0,2,'業務の中心はAPACの光回線・海底回線の設計、設定、現場導入。','光伝送ネットワークの実装・保守経験を確認できていない。'],
   '27754665087526682': [4,1,6,'質問票を作り、ユーザーの態度と行動を測って製品判断につなげる。市場調査と消費者行動研究を直接生かせる。','関連経験は学士で13年、修士で11年、博士で8年が目安。統計分析とRまたはPythonも求める。'],
   '1558754689628941': [4,1,6,'法人向けAIの製品戦略、社内導入、LLMの評価設計を担う。AI導入とPdMの双方に接点がある。','PdMまたはプロダクトデザイン10年以上に加え、大規模な企業向け製品を出荷した実績が必要。'],
-  'openai-jf62c5edef5cec7d96377': [4,1,7,'AIが意思決定や信頼に与える影響を、行動ログ・実験・サーベイから解明する。計算社会科学と市場調査の接点が大きい。','博士号または同等の研究経験、自立して研究を設計・遂行した実績が条件。因果推論とSQL・PythonまたはRを用いた再現可能な分析を示せるかが重要。'],
+  'openai-jf62c5edef5cec7d96377': [4,1,7,'行動ログ・実験・調査を組み合わせ、AIが信頼や意思決定に与える影響を測る仕事。本人とAIの回答のずれを検証する研究で培う測定の視点と、市場調査の設計経験を両方生かせるため、担当業務は4点。','調査設計には接点があり、応募条件は1点。博士号または同等の研究経験に加え、自ら主導した実証研究、因果推論、SQLとPythonまたはRによる再現可能な分析を成果物で示せるかが確認点。'],
   'openai-15': [4,2,8,'AIの試作と評価方法の設計は、企業でのAI導入やモデル検証の経験に近い。','自ら書いたPythonコードと、企業の本番環境で品質や信頼性を改善した具体例を確認したい。'],
   'openai-29': [3,2,8,'日本の消費者調査を製品の位置づけと発売判断に結びつける業務が、市場調査と製品企画の両方に重なる。','ハードウェア発売を主導した経験と、発売後の成果を確認したい。'],
   'google-30': [4,2,8,'利用者の課題を調べ、開発の優先順位を決めて新機能を出す。現在のPdM・UX改善と近い。','PdM経験5年、技術製品の企画からリリースまで2年を満たすかが重要。'],
@@ -49,21 +49,58 @@ function assessFit(job) {
   let work=Math.min(4,core+(aligned.length?1:0)), qualification=Math.min(2,relevant.length);
   let cap=8, rationale=tasks.find(t=>aligned.some(([,re])=>re.test(t))) || tasks[0];
   let condition=requirements.find(t=>/\d.{0,6}(?:years|年)|doctor|ph\.?d|博士|修士/i.test(t)) || requirements[0];
-  if (verified) [work,qualification,cap,rationale,condition]=fitReviews[key];
-  else if (/(?:currently|actively) (?:enrolled|pursuing).{0,55}(?:ph\.?d|doctor)|博士課程.{0,8}(?:在籍|在学)|経済学の博士号/i.test(required) || /intern.*\(phd\)/i.test(job.title)) cap=4;
-  else if (/\b(?:1[0-9]|[2-9][0-9])\+? years|(?:1[0-9]|[2-9][0-9])年以上/i.test(required)) cap=6;
-  if (!verified && /optical|silicon design|asic|firmware|electrical engineer|dental|attorney|legal counsel|network engineer|光伝送|回路設計|弁護士/.test(job.title.toLowerCase())) cap=Math.min(cap,4);
-  const result={score:Math.max(1,Math.min(cap,words+work+qualification)),words,work,qualification,cap,topics:topics.map(([label,re])=>label+'（'+re.exec(allText)[0]+'）'),verified:!!verified,rationale,condition};
+  let capReason='自動仮評価の上限';
+  if (verified) {
+    [work,qualification,cap,rationale,condition]=fitReviews[key];
+    capReason='個別評価で応募条件を考慮';
+  }
+  else if (/(?:currently|actively) (?:enrolled|pursuing).{0,55}(?:ph\.?d|doctor)|博士課程.{0,8}(?:在籍|在学)|経済学の博士号/i.test(required) || /intern.*\(phd\)/i.test(job.title)) {cap=4; capReason='博士号・博士課程の条件';}
+  else if (/\b(?:1[0-9]|[2-9][0-9])\+? years|(?:1[0-9]|[2-9][0-9])年以上/i.test(required)) {cap=6; capReason='10年以上の経験条件';}
+  if (!verified && /optical|silicon design|asic|firmware|electrical engineer|dental|attorney|legal counsel|network engineer|光伝送|回路設計|弁護士/.test(job.title.toLowerCase())) {cap=4; capReason='プロフィールで専門経験を確認できない職種';}
+  const result={score:Math.max(1,Math.min(cap,words+work+qualification)),words,work,qualification,cap,capReason,topics,aligned,relevant,verified:!!verified,rationale,condition};
   fitCache.set(job,result);
   return result;
 }
 function fitLabel(job){return 'マッチ度 '+assessFit(job).score+' / 10'}
-function fitDetail(job){
-  const f=assessFit(job);
-  const scope=f.verified?'求人票を個別に確認':'求人票からの自動仮評価';
-  return '<section class="dtSection fit-panel"><h3>'+fitLabel(job)+'</h3><small>'+scope+'</small><p>'+esc(f.rationale||'職務本文の記載を確認できません。')+'</p><b>応募前の確認点</b><p>'+esc(f.condition||'具体的な応募条件は公式求人票で確認してください。')+'</p><details><summary>点数の内訳と一致ワード</summary><p>一致テーマ '+f.words+'/3、担当業務 '+f.work+'/4、応募条件 '+f.qualification+'/3。合計を1〜10に収め、経験年数・学位などの条件を考慮します。'+(f.cap<10?'この求人の上限は'+f.cap+'点です。':'')+'</p><p>'+esc(f.topics.join('、')||'基準ワードの一致なし')+'</p><small>同義語・繰り返しは1テーマ。個別確認では担当業務と経験の重なり、必須条件の充足を判定。自動仮評価は本文の該当テーマ数に基づき、応募条件は最大2点、総合は最大8点です。</small></details></section>';
+function fitSummary(f) {
+  if (f.verified) return f.rationale;
+  if (f.aligned.length) return '担当業務に「'+f.aligned.map(([label])=>label).join('」「')+'」との接点。';
+  if (f.topics.length) return '「'+f.topics[0][0]+'」の記載あり。担当業務欄での一致は0件。';
+  return 'プロフィールの6テーマに一致する記述を検出できませんでした。';
 }
-
+function fitDetail(job) {
+  const f=assessFit(job);
+  const subtotal=f.words+f.work+f.qualification;
+  const limit=subtotal>f.cap ? '小計'+subtotal+'点 → 上限を適用して'+f.score+'点' :
+    subtotal===0 ? '小計0点 → 表示の最低点は1点' : '小計'+subtotal+'点 → '+f.score+'点';
+  const fields=[['担当業務',job.work],['応募条件',job.must],['経験',job.experience],['応募対象',job.elig],
+    ['歓迎条件',job.plus],['職種名',job.title],['公式原文',job.officialText]];
+  const evidence=f.topics.map(([label,pattern,profile])=>{
+    for(const [field,value] of fields) {
+      for(const line of fitParts(value)) {
+        const match=pattern.exec(line);
+        if(!match) continue;
+        const start=Math.max(0,match.index-45), end=Math.min(line.length,match.index+match[0].length+70);
+        const quote=(start?'…':'')+esc(line.slice(start,match.index))+'<mark>'+esc(match[0])+'</mark>'+
+          esc(line.slice(match.index+match[0].length,end))+(end<line.length?'…':'');
+        return '<li><b>'+esc(label)+'</b><p>'+esc(profile)+'</p><small>求人票の'+field+'</small><blockquote>'+quote+'</blockquote></li>';
+      }
+    }
+    return '<li>'+esc(label)+'（求人票全体で一致）</li>';
+  });
+  const scope=f.verified?'個別評価':'自動仮評価';
+  const labels=matches=>matches.map(([label])=>label).join('、') || '一致なし';
+  const criteria=f.verified?'担当業務と応募条件の評点は、上の個別評価と下の確認点に基づく。':
+    '担当業務は一致があれば1点、法人提案・部門連携以外の一致テーマごとにさらに1点（最大4点）。応募条件は一致テーマごとに1点（自動評価は最大2点）。';
+  return '<section class="dtSection fit-panel"><h3>'+fitLabel(job)+'</h3><small>'+scope+'</small><p>'+esc(fitSummary(f))+'</p>'+
+    '<dl class="fit-breakdown"><div><dt>一致テーマ</dt><dd>'+f.words+' / 3</dd></div><div><dt>担当業務</dt><dd>'+f.work+' / 4</dd></div><div><dt>応募条件</dt><dd>'+f.qualification+' / 3</dd></div></dl>'+
+    '<p><b>'+limit+'</b><br><small>'+esc(f.capReason)+'（上限'+f.cap+'点）</small></p>'+
+    '<b>応募前の確認点</b><p>'+esc(f.condition||'応募条件の記載が不足しています。公式求人票で確認してください。')+'</p>'+
+    '<details><summary>求人票の該当箇所と採点理由</summary><p>'+esc(criteria)+'</p>'+
+    (f.verified?'':'<p>担当業務の一致：'+esc(labels(f.aligned))+'<br>応募条件の一致：'+esc(labels(f.relevant))+'</p>')+
+    (evidence.length?'<ul class="fit-evidence">'+evidence.join('')+'</ul>':'<p>一致する箇所はありません。</p>')+
+    '</details><a class="profile-link" href="#profile">トモの研究・転職軸を見る →</a></section>';
+}
 const fitVersions = {
   "openai-15": "176890c6",
   "openai-29": "71a6090d",
@@ -74,7 +111,7 @@ const fitVersions = {
   "1435536035138632": "54363e67b6649416c538",
   "1328138949105236": "b045d7d75b5080247549",
   "1107571295091375": "e1d3e09113d3c667cd78",
-  "openai-jf62c5edef5cec7d96377": "89778e4d",
+  "openai-jf62c5edef5cec7d96377": "ff0ff14d",
   "435020605866341": "d499125bf9034de1d403",
   "1472040221613218": "f60cdd3b756b1a320c8a",
   "1594361795310835": "49c916b131b1f31d82bd",

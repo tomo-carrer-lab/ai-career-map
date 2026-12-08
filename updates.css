@@ -60,3 +60,21 @@
 .rank-score small{font-size:.72rem;color:var(--muted)}
 #rankingPages a{padding:8px 14px;border:1px solid var(--line);border-radius:10px;color:var(--mint);text-decoration:none}
 @media(max-width:620px){header .head{flex-wrap:wrap;padding-block:8px}header .head nav{flex-wrap:wrap;gap:12px}.rank-entry{grid-template-columns:45px minmax(0,1fr);gap:4px}}
+
+.profile-grid,.profile-topics {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.profile-card {padding:clamp(18px,3vw,32px);margin-bottom:18px}
+.profile-card h2 {font-size:1.2rem;margin:0 0 .75rem}
+.profile-card h3,.profile-topics dt {color:var(--mint);font-size:.96rem;font-weight:650}
+.profile-card p,.profile-topics dd {line-height:1.85;color:#cfdaea}
+.profile-card .profile-question {font-weight:650;color:var(--text);font-size:1.2rem}
+.profile-topics dd {margin:.25rem 0 0}
+.profile-link {display:inline-block;margin:.5rem 0;color:var(--mint);text-decoration:underline;text-underline-offset:3px}
+.fit-breakdown {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:10px 0}
+.fit-breakdown div {padding:6px 2px;border-block:1px solid #42635e;text-align:center}
+.fit-breakdown dt {font-size:.76rem;color:#c6d8d4}
+.fit-breakdown dd {margin:0;font-weight:650}
+.fit-evidence {padding-inline-start:1.15rem}
+.fit-evidence li {margin:.85rem 0}
+.fit-evidence blockquote {margin:3px 0;padding-left:9px;border-left:2px solid var(--mint);overflow-wrap:anywhere}
+.fit-evidence mark {background:#294c44;color:#b5f8de}
+@media(max-width:700px){.profile-grid,.profile-topics{grid-template-columns:1fr}.profile-grid{gap:0}}

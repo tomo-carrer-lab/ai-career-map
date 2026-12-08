@@ -53,7 +53,7 @@ function selectMap(c='',g='',id='',options={}){
 function updateRoute(scroll='auto'){
   const [path,paramsText='']=location.hash.slice(1).split('?');
   const parts=path.split('/'), params=new URLSearchParams(paramsText);
-  view=['ranking','compare','saved'].includes(parts[0])?parts[0]:'map';
+  view=['ranking','profile','compare','saved'].includes(parts[0])?parts[0]:'map';
   const nextCompany=view==='map'&&Object.hasOwn(COMP,parts[1])?parts[1]:'';
   if(nextCompany!==company){query='';$('#query').value='';$('#mapQuery').value='';page=1}
   company=nextCompany;
@@ -71,13 +71,13 @@ function updateRoute(scroll='auto'){
   const options=company?[...new Set(companyJobs[company].map(j=>j.cat))]:catList;
   $('#category').innerHTML='<option value="">すべての職種</option>'+options.map(c=>'<option>'+esc(c)+'</option>').join('');
   $('#category').value=category;
-  for(const id of ['map','ranking','compare','saved']) $('#'+id).hidden=id!==view;
-  for(const [id,v] of [['navMap','map'],['navRanking','ranking'],['navCompare','compare'],['navSaved','saved']]){
+  for(const id of ['map','ranking','profile','compare','saved']) $('#'+id).hidden=id!==view;
+  for(const [id,v] of [['navMap','map'],['navRanking','ranking'],['navProfile','profile'],['navCompare','compare'],['navSaved','saved']]){
     const a=$('#'+id);a.classList.toggle('active',view===v);
     if(view===v)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
   }
   applyMobileDetail();
-  if(view==='map'){renderList();renderExplorer()}else if(view==='ranking'){renderRanking()}else if(view==='saved'){renderSaved()}else{renderComparison()}
+  if(view==='map'){renderList();renderExplorer()}else if(view==='ranking'){renderRanking()}else if(view==='saved'){renderSaved()}else if(view==='compare'){renderComparison()}else{$('#profileTopics').innerHTML=fitTopics.map(([label,,profile])=>'<div><dt>'+esc(label)+'</dt><dd>'+esc(profile)+'</dd></div>').join('')}
   if(scroll==='explorer') $('#explorer').scrollIntoView({block:'start',behavior:'instant'});
   else if(scroll==='auto'&&path==='listing') requestAnimationFrame(()=>$('#listing').scrollIntoView());
   else if(scroll==='auto'&&(!company||view!=='map')) window.scrollTo({top:0,behavior:'instant'});

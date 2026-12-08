@@ -1,5 +1,5 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101324"><title>Orbit Careers｜日本のAI求人マップ</title><meta name="description" content="OpenAI、Anthropic、Google、Metaの日米の求人を可視化。仕事内容、応募要件、歓迎スキルを日本語で比較できます。"><link rel="icon" href="orbit.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="updates.css"><style>.region-switch{display:inline-flex;gap:3px;padding:3px;border-radius:30px;border:1px solid #34445a;margin:0 0 12px;background:#11182b}.region-switch a{color:#c4ccdc;padding:7px 18px;border-radius:24px;text-decoration:none;font-size:.89rem;font-weight:650}.region-switch a[aria-current]{background:#b2f1df;color:#132e29}</style></head><body>
-<header><div class="shell head"><a href="#map" class="brand" aria-label="Orbit Careers ホーム"><img src="orbit.svg" alt=""><b>Orbit<span>Careers</span></b></a><nav aria-label="メイン"><a href="#map" id="navMap">求人マップ</a><a href="#ranking" id="navRanking">おすすめ順</a><a href="#compare" id="navCompare">要件を比較</a><a href="#saved" id="navSaved"><i data-icon="bookmark"></i>保存済み <em id="savedCount">0</em></a></nav></div></header>
+<header><div class="shell head"><a href="#map" class="brand" aria-label="Orbit Careers ホーム"><img src="orbit.svg" alt=""><b>Orbit<span>Careers</span></b></a><nav aria-label="メイン"><a href="#map" id="navMap">求人マップ</a><a href="#ranking" id="navRanking">おすすめ順</a><a href="#profile" id="navProfile">研究・転職軸</a><a href="#compare" id="navCompare">要件を比較</a><a href="#saved" id="navSaved"><i data-icon="bookmark"></i>保存済み <em id="savedCount">0</em></a></nav></div></header>
 <main class="shell"><section id="map" class="view">
 <nav class="region-switch" aria-label="求人の勤務地"><a id="regionJP" href="?region=jp#map">日本国内</a><a id="regionUS" href="?region=us#map">海外（米国）</a></nav>
 <div class="intro"><div><div class="eyeline"><span class="tick"></span> JAPAN CAREERS</div><h1>日本のAI求人マップ<span class="mint">.</span></h1><p>会社のバブルを開いて、職種ごとの求人・応募条件・年収を見比べる。</p></div><div class="asof" id="freshness" aria-label="各社の求人最終確認日時"></div></div>
@@ -15,8 +15,17 @@
 </section>
 <section id="ranking" class="view" hidden>
 <nav class="region-switch" aria-label="ランキングの勤務地"><a id="rankJP" href="?region=jp#ranking">日本国内</a><a id="rankUS" href="?region=us#ranking">海外（米国）</a></nav>
-<div class="intro"><div><h1>おすすめ点数順<span class="mint">.</span></h1><p id="rankingScope"></p></div></div>
+<div class="intro"><div><h1>おすすめ点数順<span class="mint">.</span></h1><p id="rankingScope"></p><a class="profile-link" href="#profile">採点の前提となる研究・転職軸を見る →</a></div></div>
 <div id="rankingList" class="joblist"></div><nav id="rankingPages" class="pagination" aria-label="ランキングのページ"></nav></section>
+<section id="profile" class="view" hidden aria-labelledby="profileTitle">
+<div class="intro"><div><h1 id="profileTitle">トモの研究・転職軸<span class="mint">.</span></h1><p>求人を選ぶときに大事にしていることと、マッチ度の根拠にしている研究・実務経験。</p></div></div>
+<div class="profile-grid">
+<section class="panel profile-card"><h2>いま研究している問い</h2><p class="profile-question">AIは、一人ひとりの意見や購買意向をどこまで再現できるか？</p><p>東京科学大学の社会人修士課程で、計算社会科学（CSS）と技術経営（MOT）を学んでいる。関心の中心は、本人の回答を予測する「個人のデジタルツイン」。集団の平均が似ていても、一人ひとりの答えまで合っているかは別に確かめたい。</p><p>研究計画では、音声またはテキストでAIがインタビューし、その内容から作ったツインに本人と同じ質問をする。回答の一致度や順位の相関を測り、聞き方によって再現性がどう変わるかを調べたい。</p></section>
+<section class="panel profile-card"><h2>次の仕事でやりたいこと</h2><h3>AI研究者として働く</h3><p>人とAIの関わりを、調査・実験・行動データから検証したい。モデルの回答を人間の回答と比較し、どんな場面で信頼できるかを測る仕事に関心がある。</p><h3>研究者と一緒に製品をつくる</h3><p>市場調査、AIの業務導入、PdM、新規事業開発の経験を生かし、研究成果をユーザーが使える製品にする道も考えている。</p><p>特に関心があるのはOpenAIとAnthropic。まず日本勤務を軸に、米国の研究職や研究チームに近い職種も比較している。</p></section>
+</div>
+<section class="panel profile-card"><h2>求人票と照合する6つのテーマ</h2><dl id="profileTopics" class="profile-topics"></dl></section>
+<section class="panel profile-card"><h2>マッチ度の読み方</h2><p>テーマの一致を3点、担当業務との重なりを4点、応募条件との接点を3点として合計する。同じテーマの単語を何度見つけても、テーマ点は1点。勤務地は日米の切り替えで選び、企業の志望順位や報酬は加点に使わない。</p><p>自動仮評価では、応募条件に書かれたテーマの一致で最大2点を付ける。必要年数や学位の充足は応募前の確認事項。個別に読んだ求人には、その職務と条件を踏まえた評点とコメントを表示する。</p><a class="profile-link" href="#ranking">おすすめ点数順で求人を見る →</a></section>
+</section>
 <section id="compare" class="view" hidden><div class="intro"><div><div class="eyeline"><span class="tick"></span> ROLE COMPARISON</div><h1>応募要件を比較<span class="mint">.</span></h1><p>関心のある仕事を選ぶと、各求人で任されることと、応募前に確認したい経験を見比べられます。</p></div></div><div class="chips pathways" id="paths"></div><div id="comparison"></div></section>
 <section id="saved" class="view" hidden><div class="intro"><div><div class="eyeline"><span class="tick"></span> SHORTLIST</div><h1>保存した求人<span class="mint">.</span></h1><p>気になる求人をこのブラウザに保存して、あとから応募要件を確認できます。</p></div></div><div id="savedList" class="joblist"></div></section>
 <footer><span class="footbrand">Orbit Careers</span><button type="button" id="sources">出典・集計方法 <i data-icon="info"></i></button><span id="regionFoot">日本勤務の公式求人</span></footer></main>
