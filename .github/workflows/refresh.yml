@@ -46,7 +46,7 @@ jobs:
       - name: Prepare public files
         run: |
           mkdir public
-          cp index.html *.js *.css *.svg public/
+          cp index.html deepmind.html *.js *.css *.svg public/
       - uses: actions/upload-pages-artifact@v3
         with:
           path: public
@@ -68,3 +68,4 @@ jobs:
         run: |
           echo 'A source check failed. The map shows its previous verified data.'
           exit 1
+
