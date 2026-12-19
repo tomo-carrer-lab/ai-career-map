@@ -157,7 +157,7 @@ function showExplorerMap(){
   $('#crumbs').innerHTML='<button data-company="">全企業</button>'+icon('chev')+(group?'<button data-company="'+company+'">'+COMP[company].name+'</button>'+icon('chev')+'<strong>'+GROUPS[group].name+'</strong>':'<strong>'+COMP[company].name+'</strong>');
   $('#mapQuery').value=query;
   plot.innerHTML=group?categoryChart():companyChart();
-  $('#mapFoot').innerHTML='<span><b class="ring"></b>'+(group?'丸を選ぶと求人詳細':aggregatedMap()?'円は職種、数字は求人数':'点線は職種、番号の丸は求人1件')+'</span><span id="hoverHint">'+(group?'数字はマッチ度（10点満点）':aggregatedMap()?'円を選んで職種の求人を表示':'職種名で拡大・丸で詳細')+'</span>';
+  $('#mapFoot').innerHTML='<span><b class="ring"></b>'+(group?'丸を選ぶと求人詳細':aggregatedMap()?'円は職種、数字は求人数':'点線は職種、番号の丸は求人1件')+'</span><span id="hoverHint">'+(group?'数字はおすすめ点数（10点満点）':aggregatedMap()?'円を選んで職種の求人を表示':'職種名で拡大・丸で詳細')+'</span>';
 }
 function jobLinkRow(j){
   return '<button type="button" class="side-row" data-job="'+j.id+'">'+scoreBadge(j)+'<span><strong>'+esc(j.short)+'</strong><small>'+esc(j.title)+'</small><small>'+esc(j.cat)+'</small></span>'+icon('chev')+'</button>';
@@ -166,7 +166,7 @@ function sideDirectory(){
   const rows=companyMatches();
   const heading=group?GROUPS[group].name:'全職種';
   const html=groupPageRows(rows).map(jobLinkRow).join('');
-  return '<div class="ins-header"><div class="companyline">'+logo(company)+'<div><small>'+COMP[company].name+' · '+esc(heading)+'</small><h2>マッチ度順 <em>'+rows.length+'件</em></h2></div></div></div><div class="ins-scroll" id="sideDirectory">'+(html||'<div class="empty">条件に一致する求人はありません。</div>')+groupPager(rows.length)+'</div>';
+  return '<div class="ins-header"><div class="companyline">'+logo(company)+'<div><small>'+COMP[company].name+' · '+esc(heading)+'</small><h2>おすすめ順 <em>'+rows.length+'件</em></h2></div></div></div><div class="ins-scroll" id="sideDirectory">'+(html||'<div class="empty">条件に一致する求人はありません。</div>')+groupPager(rows.length)+'</div>';
 }
 function detailContent(j){
   const g=GROUPS[j.group],pay=j.pay,status=pay?.status;
@@ -177,7 +177,7 @@ function detailContent(j){
 function renderInspector(){
   inspector.classList.toggle('overview',!company);
   inspector.classList.toggle('role-detail',!!activeJob);
-  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'おすすめ上位5件</h2></div><p class="caption">全社の求人をマッチ度の高い順に表示</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#ranking">全求人をおすすめ点数順で見る '+icon('arrow')+'</a>';return}
+  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'おすすめ上位5件</h2></div><p class="caption">PdMを最優先に、全社の求人を点数順に表示</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#ranking">全求人をおすすめ点数順で見る '+icon('arrow')+'</a>';return}
   inspector.innerHTML=activeJob?detailContent(INDEX.get(activeJob)):sideDirectory();
 }
 function renderExplorer(){showExplorerMap();renderInspector()}

@@ -43,6 +43,22 @@ function fitFingerprint(job) {
   for (let i=0; i<body.length; i++) hash=Math.imul(hash^body.charCodeAt(i),16777619);
   return (hash>>>0).toString(16);
 }
+// Use the role in the title. A team name or a mention of another function in
+// the requirements is not enough to classify a person as a PdM or a seller.
+function rolePreference(job) {
+  const title=String(job.title || '').normalize('NFKC').replace(/\s+/g,' ').trim();
+  const role=title.split(/[,、|:]/,1)[0];
+  const product=/\b(?:product[ -]managers?|pdm|growth pm)\b|プロダクト[ ・]?マネ[ー]?ジャー?/i;
+  const productLead=/^(?:senior |group )?(?:director|head|vp|manager)(?: of|,) product management\b/i;
+  const support=/\b(?:recruiter|recruitment|recruiting|assistant to|executive assistant|operations analyst|program manager|project manager)\b/i;
+  if (!support.test(role) && (product.test(role) || productLead.test(title) ||
+      /^(?:senior )?manager, (?:group )?product managers?\b/i.test(title))) return 'pdm';
+  const sales=/\b(?:account (?:associate|executive|director|strategist|manager)|(?:field |partner |technical )?sales (?:representative|manager|executive|specialist|director|associate|lead|development|consultant|leader)|business development representative|industry manager|client partner)\b|\b(?:head|director|vp) of sales\b|(?:法人|提案|新規|個人|技術)営業|^営業(?!企画|事務|支援)/i;
+  const salesTeam=/^(?:manager|director|head), (?:solution partner sales manager|account executives?|sales(?:,|$))/i;
+  if (!/\b(?:technical account manager|account management operations|sales operations|sales enablement|sales strategy|sales support)\b/i.test(role)
+      && (sales.test(role) || salesTeam.test(title) || /^sales$/i.test(role))) return 'sales';
+  return '';
+}
 function assessFit(job) {
   if (fitCache.has(job)) return fitCache.get(job);
   const source=job.googleRole;
@@ -81,11 +97,22 @@ function assessFit(job) {
     cap=Math.min(cap,5);
     capReason='専門職の主要要件を経験と照合する必要あり';
   }
-  const result={fromGoogle:job.company==='google',axes,overlap:specialist && overlap==='adjacent'?'partial':overlap,review,score:Math.max(1,Math.min(cap,words+work+qualification)),words,work,qualification,cap,capReason,topics,aligned,relevant,verified:!!verified,rationale,condition};
+  const experienceScore=Math.max(1,Math.min(cap,words+work+qualification));
+  const preference=rolePreference(job);
+  const score=preference==='pdm' ? 10 : preference==='sales' ? Math.max(1,experienceScore-1) : experienceScore;
+  const result={fromGoogle:job.company==='google',axes,overlap:specialist && overlap==='adjacent'?'partial':overlap,review,score,experienceScore,preference,words,work,qualification,cap,capReason,topics,aligned,relevant,verified:!!verified,rationale,condition};
   fitCache.set(job,result);
   return result;
 }
-function fitLabel(job){return 'マッチ度 '+assessFit(job).score+' / 10'}
+function fitLabel(job){
+  const f=assessFit(job);
+  return (f.preference==='pdm'?'PdM 最優先 · ':'')+'おすすめ '+f.score+' / 10';
+}
+function preferenceNote(f) {
+  if (f.preference==='pdm') return 'PdMを最優先にして10点';
+  if (f.preference==='sales') return f.experienceScore>1 ? '営業職は経験との一致度から1点減点' : '営業職は最低点の1点を適用';
+  return '';
+}
 function fitSummary(f) {
   if (f.verified) return f.rationale;
   if (f.aligned.length) {
@@ -103,8 +130,9 @@ function fitSummary(f) {
 function fitDetail(job) {
   const f=assessFit(job);
   const subtotal=f.words+f.work+f.qualification;
-  const limit=subtotal>f.cap ? '小計'+subtotal+'点 → 上限を適用して'+f.score+'点' :
-    subtotal===0 ? '小計0点 → 表示の最低点は1点' : '小計'+subtotal+'点 → '+f.score+'点';
+  const limit=subtotal>f.cap ? '小計'+subtotal+'点 → 上限を適用して'+f.experienceScore+'点' :
+    subtotal===0 ? '小計0点 → 表示の最低点は1点' : '小計'+subtotal+'点';
+  const note=preferenceNote(f);
   const fields=[['担当業務の原文',job.googleRole?.duties],['必須条件の原文',job.googleRole?.minimum],['担当業務',job.work],['応募条件',job.must],['経験',job.experience],['応募対象',job.elig],
     ['歓迎条件',job.plus],['職種名',job.title],['公式原文',job.officialText]];
   const evidence=f.topics.map(([label,pattern,profile])=>{
@@ -124,7 +152,9 @@ function fitDetail(job) {
   const labels=matches=>matches.map(([label])=>label).join('、') || '一致なし';
   const criteria=f.review?'個別に確認した接点は「'+(f.axes.map(a=>careerAxes[a]).join('・') || '該当なし')+'」。1テーマ1点、最大3点。担当業務・応募条件は個別コメントに基づく。下記は求人票の補足用キーワード。':f.verified?'担当業務と応募条件の評点は、上の個別評価と下の確認点に基づく。':
     '担当業務は一致があれば1点、部門連携以外の一致テーマごとにさらに1点（最大4点）。応募条件は一致テーマごとに1点（自動評価は最大2点）。';
-  return '<section class="dtSection fit-panel"><h3>'+fitLabel(job)+'</h3><small>'+scope+'</small><p>'+esc(fitSummary(f))+'</p>'+
+  return '<section class="dtSection fit-panel"><h3>'+fitLabel(job)+'</h3>'+
+    (note?'<p>'+note+'。</p>':'')+
+    '<b>経験との一致度 '+f.experienceScore+' / 10</b> <small>'+scope+'</small><p>'+esc(fitSummary(f))+'</p>'+
     '<dl class="fit-breakdown"><div><dt>一致テーマ</dt><dd>'+f.words+' / 3</dd></div><div><dt>担当業務</dt><dd>'+f.work+' / 4</dd></div><div><dt>応募条件</dt><dd>'+f.qualification+' / 3</dd></div></dl>'+
     '<p><b>'+limit+'</b><br><small>'+esc(f.capReason)+'（上限'+f.cap+'点）</small></p>'+
     '<b>応募前の確認点</b><p>'+esc(f.condition||'応募条件の記載が不足しています。公式求人票で確認してください。')+'</p>'+
