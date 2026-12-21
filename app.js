@@ -14,8 +14,6 @@ if (isUS) {
   COMP.anthropic.url = 'https://job-boards.greenhouse.io/anthropic';
   COMP.google.url = 'https://www.google.com/about/careers/applications/jobs/results?location=United%20States';
 }
-const INDEX=new Map(JOBS.map(j=>[j.id,j]));
-const counts=Object.fromEntries(Object.keys(COMP).map(k=>[k,JOBS.filter(j=>j.company===k).length]));
 const focus=isUS ? {} : {
 'google-30':['プロダクト企画','ユーザー調査で発見した課題を、投稿・閲覧の改善案とKPIに落とした例を用意する。自分が企画からリリースまで担った範囲を説明できるか。'],
 'openai-15':['AI実装・評価','回答品質を測る設問・指標の設計に加えて、自分で書いたコード、運用開始後の品質やコストの改善まで説明できるか。'],
@@ -39,7 +37,6 @@ const comparisonThemes = [
 ];
 const jpPaths={'プロダクト・消費者理解':['google-30','openai-29','openai-23'],'AI導入・モデル評価':['openai-15','anthropic-0','openai-11','google-59','openai-20'],'計量分析・効果測定':['google-35','google-50','anthropic-5','google-67'],'研究・モデル開発':['anthropic-5','google-65','google-57']};
 const rank=new Map(Object.keys(focus).map((id,i)=>[id,i]));
-const orderedJobs=JOBS.slice().sort((a,b)=>(rank.get(a.id)??999)-(rank.get(b.id)??999)||a.title.localeCompare(b.title)||String(a.id).localeCompare(String(b.id)));
 // Match the listed work and qualifications. A preferred method is surfaced as adjacent
 // experience, not presented as the central remit of a vacancy.
 function recommendationFor(job) {
@@ -124,42 +121,52 @@ function recommendationFor(job) {
   matches.sort((a,b)=>b.score-a.score);
   return {primary:matches[0],secondary:matches.find(m=>m.key!==matches[0].key)};
 }
-const recommendationEvidence = new Map();
-for(const job of JOBS){
-  const evidence = recommendationFor(job);
-  if(evidence) recommendationEvidence.set(job.id,evidence);
-  else if(assessFit(job).verified && assessFit(job).score>=5){
-    const fit=assessFit(job);
-    recommendationEvidence.set(job.id,{primary:{key:job.group,score:75+fit.score,label:'求人票を個別に確認',reason:fit.rationale}});
-  }
-}
-const paths=Object.fromEntries(comparisonThemes.map(theme=>{
-  const fromJapan=isUS?[]:(jpPaths[theme.label]||[]).filter(id=>INDEX.has(id));
-  const matches=orderedJobs.filter(job=>theme.match.test(job.title));
-  const picked=[...fromJapan];
-  // Each theme includes examples from as many matching companies as possible.
-  for(const key of Object.keys(COMP)){
-    if(!picked.some(id=>INDEX.get(id)?.company===key)){
-      const candidate=matches.find(job=>job.company===key);
-      if(candidate) picked.push(candidate.id);
-    }
-  }
-  for(const job of matches){if(picked.length>=6)break;if(!picked.includes(job.id))picked.push(job.id);}
-  return [theme.label,picked];
-}));
-let company='',category='',query='',page=1,activePath=Object.keys(paths)[0],saved=new Set(),activeJob=null;
-try{const prev=JSON.parse(localStorage.getItem(bookmarkKey)||'[]');if(Array.isArray(prev))saved=new Set(prev.filter(id=>INDEX.has(id)))}catch{}
-const catList=[...new Set(JOBS.map(j=>j.cat))].sort((a,b)=>a.localeCompare(b,'ja'));
 const size=12;
 const normalized=v=>String(v??'').normalize('NFKC').toLowerCase();
 const fields=j=>[j.short,j.title,COMP[j.company].name,j.cat,j.place,j.team,j.work,j.must,j.plus,j.experience,j.elig,focus[j.id]?.[0]].flat().filter(Boolean).join(' ');
-const searchable=new Map(JOBS.map(j=>[j.id,normalized(fields(j))]));
-const sorted=orderedJobs;
-const byFit=orderedJobs.slice().sort((a,b)=>{
-  const x=assessFit(a), y=assessFit(b);
-  return y.score-x.score || Number(y.preference==='pdm')-Number(x.preference==='pdm') ||
-    y.experienceScore-x.experienceScore || Number(y.verified)-Number(x.verified);
-});
+
+// Build every derived view before swapping in a newly verified snapshot.
+function buildCatalog(JOBS){
+  const INDEX=new Map(JOBS.map(j=>[j.id,j]));
+  const counts=Object.fromEntries(Object.keys(COMP).map(k=>[k,JOBS.filter(j=>j.company===k).length]));
+  const orderedJobs=JOBS.slice().sort((a,b)=>(rank.get(a.id)??999)-(rank.get(b.id)??999)||a.title.localeCompare(b.title)||String(a.id).localeCompare(String(b.id)));
+  const recommendationEvidence = new Map();
+  for(const job of JOBS){
+    const evidence = recommendationFor(job);
+    if(evidence) recommendationEvidence.set(job.id,evidence);
+    else if(assessFit(job).verified && assessFit(job).score>=5){
+      const fit=assessFit(job);
+      recommendationEvidence.set(job.id,{primary:{key:job.group,score:75+fit.score,label:'求人票を個別に確認',reason:fit.rationale}});
+    }
+  }
+  const paths=Object.fromEntries(comparisonThemes.map(theme=>{
+    const fromJapan=isUS?[]:(jpPaths[theme.label]||[]).filter(id=>INDEX.has(id));
+    const matches=orderedJobs.filter(job=>theme.match.test(job.title));
+    const picked=[...fromJapan];
+    // Each theme includes examples from as many matching companies as possible.
+    for(const key of Object.keys(COMP)){
+      if(!picked.some(id=>INDEX.get(id)?.company===key)){
+        const candidate=matches.find(job=>job.company===key);
+        if(candidate) picked.push(candidate.id);
+      }
+    }
+    for(const job of matches){if(picked.length>=6)break;if(!picked.includes(job.id))picked.push(job.id);}
+    return [theme.label,picked];
+  }));
+  const catList=[...new Set(JOBS.map(j=>j.cat))].sort((a,b)=>a.localeCompare(b,'ja'));
+  const searchable=new Map(JOBS.map(j=>[j.id,normalized(fields(j))]));
+  const sorted=orderedJobs;
+  const byFit=orderedJobs.slice().sort((a,b)=>{
+    const x=assessFit(a), y=assessFit(b);
+    return y.score-x.score || Number(y.preference==='pdm')-Number(x.preference==='pdm') ||
+      y.experienceScore-x.experienceScore || Number(y.verified)-Number(x.verified);
+  });
+  const companyJobs = Object.fromEntries(Object.keys(COMP).map(c=>[c,byFit.filter(j=>j.company===c)]));
+  return {INDEX, counts, recommendationEvidence, paths, catList, searchable, sorted, byFit, companyJobs};
+}
+let {INDEX, counts, recommendationEvidence, paths, catList, searchable, sorted, byFit, companyJobs} = buildCatalog(JOBS);
+let company='',category='',query='',page=1,activePath=Object.keys(paths)[0],saved=new Set(),activeJob=null;
+try{const prev=JSON.parse(localStorage.getItem(bookmarkKey)||'[]');if(Array.isArray(prev))saved=new Set(prev.filter(id=>INDEX.has(id)))}catch{}
 $('#fitOrder').addEventListener('change',()=>{page=1;renderList()});
 function logo(c){return '<span class="companyIcon '+(c==='meta'?'meta-logo':c)+'"><img src="'+c+'.svg" alt=""></span>'}
 function saveButton(j){const on=saved.has(j.id);return '<button type="button" class="save '+(on?'on':'')+'" data-save="'+j.id+'" aria-pressed="'+on+'" aria-label="'+esc(j.title)+(on?' の保存を解除':' を保存')+'" title="'+(on?'保存を解除':'この求人を保存')+'">'+icon('bookmark')+'</button>'}
@@ -288,4 +295,33 @@ function showSources(){
 }
 const freshness = $('#freshness');
 freshness.style.cssText = 'display:block;line-height:1.6;font-size:.84rem;white-space:normal';
-freshness.innerHTML = '<b>求人の最終確認（日本時間）</b><br>'+Object.keys(COMP).map(k=>COMP[k].name+' '+esc(checkLabel(k,true))).join('<br>');
+function showFreshness(){
+  freshness.innerHTML = '<b>求人の最終確認（日本時間）</b><br>'+Object.keys(COMP).map(k=>COMP[k].name+' '+esc(checkLabel(k,true))).join('<br>');
+}
+showFreshness();
+
+function applyJobSnapshot(rows, status) {
+  if (!Array.isArray(rows) || !rows.length || rows.some(j => !j.id || !Object.hasOwn(COMP,j.company))
+      || !Array.isArray(status.days) || Object.keys(COMP).some(k => !status[k]?.state)) {
+    throw new Error('Invalid job snapshot');
+  }
+  const next = buildCatalog(rows);
+  if (next.INDEX.size !== rows.length) throw new Error('Duplicate job IDs');
+  const previousCategory = category;
+  JOBS.splice(0, JOBS.length, ...rows);
+  for (const key of Object.keys(REFRESH)) delete REFRESH[key];
+  Object.assign(REFRESH, status);
+  ({INDEX, counts, recommendationEvidence, paths, catList, searchable, sorted, byFit, companyJobs} = next);
+  saved = new Set([...saved].filter(id => INDEX.has(id)));
+  showFreshness();
+  renderMarketUpdates();
+  renderSaved();
+  renderComparison();
+  updateRoute('stay');
+  if (!company && previousCategory && catList.includes(previousCategory)) {
+    category = previousCategory;
+    $('#category').value = category;
+    renderList();
+  }
+  if (dialog.open && $('#dialogContents .source')) showSources();
+}

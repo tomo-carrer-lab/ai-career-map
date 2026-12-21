@@ -1,0 +1,43 @@
+#jobSync { font-size:.875rem; line-height:1.65; color:#c4cfe3; margin-top:1rem }
+#jobSync [hidden] { display:none }
+.sync-tools,.sync-method,.sync-feedback { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem 1rem }
+.sync-tools { float:right; margin:0 0 .65rem 1rem; min-height:44px }
+#syncNow,#syncGithub,#syncUse {
+  display:inline-flex; gap:.5rem; justify-content:center; align-items:center;
+  padding:.55rem 1.05rem; min-height:42px; border-radius:24px;
+  background:var(--mint); color:#0b2924; font-weight:700; line-height:1.35
+}
+#syncNow:enabled:hover,#syncGithub:hover,#syncUse:enabled:hover { background:#b2f1df; color:#0b2924 }
+#jobSync button:disabled { opacity:.7; cursor:wait }
+#jobSync button:not(#syncNow,#syncUse,#syncClose) { padding:.45rem 0; text-decoration:underline; text-underline-offset:4px; text-decoration-color:#62778b }
+#jobSync a:not(#syncGithub),#jobSync summary { color:var(--mint); text-decoration:underline; text-underline-offset:4px }
+.sync-feedback { clear:both; justify-content:flex-end }
+.sync-feedback:has(#syncNote:empty) { display:none }
+.sync-feedback:not(:has(#syncNote:empty)) { margin:.25rem 0 .85rem; padding:.5rem 0; border-top:1px solid var(--line) }
+#syncNote { overflow-wrap:anywhere }
+#syncNote[data-state=ok] { color:var(--mint) }
+#syncNote[data-state=warn],#syncWarning { color:#ffbf90 }
+#syncPanel { clear:both; padding:1.15rem 1.35rem; margin:0 0 1.1rem; border:1px solid #364560; border-radius:16px; background:var(--panel) }
+#syncHeading { color:var(--text); font-size:1.08rem; margin:0 2.2rem .25rem 0 }
+#syncPanel p { margin:.45rem 0 .8rem; font-size:.9rem }
+#syncClose { float:right; font-size:1.5rem; line-height:1; padding:.3rem; min-width:36px }
+#syncSetup { margin-top:1rem; padding-top:.85rem; border-top:1px solid var(--line) }
+#syncSetup summary { cursor:pointer; width:fit-content }
+#syncKey { font:inherit; width:min(100%,24rem); padding:.65rem 1rem; background:#0c1020; border:1px solid #435575; border-radius:10px; color:var(--text) }
+#syncForget { margin-top:1rem }
+#jobSync ~ .view .intro { clear:both }
+@media(max-width:860px) {
+  .sync-tools { float:none; margin:.6rem 0 1rem }
+  .sync-feedback { justify-content:flex-start }
+  #syncPanel { padding:1rem }
+}
+@media(prefers-reduced-motion:no-preference) {
+  #syncNow[aria-busy=true] svg { animation:syncSpin 1.3s linear infinite }
+}
+@keyframes syncSpin { to { transform:rotate(360deg) } }
+@media(min-width:861px) {
+  #jobSync:has(#syncNote:not(:empty)) { display:grid; grid-template-columns:1fr auto; align-items:center; margin-bottom:.75rem }
+  #jobSync:has(#syncNote:not(:empty)) .sync-tools { grid-area:1/2; margin-bottom:0 }
+  #jobSync .sync-feedback:not(:has(#syncNote:empty)) { grid-area:1/1; border:0; justify-content:flex-start; margin:0 }
+  #syncPanel { grid-column:1/-1; margin-top:.85rem }
+}

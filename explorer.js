@@ -8,7 +8,6 @@ const GROUPS = {
   engineering: {name:'開発・インフラ', compact:'開発・インフラ', color:'#a6a5ff', mid:'#6762b2', dark:'#3a3874'},
   strategy:    {name:'事業企画・運営', compact:'事業企画・運営', color:'#ebd37f', mid:'#948350', dark:'#5b4d37'}
 };
-const companyJobs = Object.fromEntries(Object.keys(COMP).map(c=>[c,byFit.filter(j=>j.company===c)]));
 const smallMap=matchMedia('(max-width:700px)');
 const mobileSheet=matchMedia('(max-width:790px)');
 let group='', view='map', pendingFocus=false;

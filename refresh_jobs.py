@@ -224,6 +224,19 @@ def refresh_region(region, feeds, checked, meta_scan, benchmark):
     write_js(meta, "REFRESH", status)
     return partial
 
+def publish_snapshot(checked, partial):
+    # Generated into the Pages artifact only. Tie each region's files to the
+    # same collection, even while a new deployment propagates through caches.
+    snapshot = {"checked": checked, "partial": partial,
+                "run": os.environ.get("GITHUB_RUN_ID", "")}
+    for region, prefix in (("jp", ""), ("us", "us-")):
+        snapshot[region] = {
+            key: hashlib.sha256(Path(prefix + name).read_bytes()).hexdigest()
+            for key, name in (("jobs", "data.js"), ("status", "refresh-status.js"))
+        }
+    write_js("job-snapshot.js", "JOB_SNAPSHOT", snapshot)
+
+
 def main():
     from feed_anthropic_us import collect as anthropic_us
     from feed_google_us import collect as google_us
@@ -240,6 +253,7 @@ def main():
         scan = pool.submit(feed_meta.scan, previous, checked, japan_ids)
         jp = refresh_region("jp", FEEDS, checked, scan, benchmark)
         us = refresh_region("us", {"openai":openai_us,"anthropic":anthropic_us,"google":google_us}, checked, scan, benchmark)
+    publish_snapshot(checked, jp or us)
     if os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as f:
             f.write("partial=" + str(jp or us).lower() + "\n")

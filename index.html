@@ -1,6 +1,40 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101324"><title>Orbit Careers｜日本のAI求人マップ</title><meta name="description" content="OpenAI、Anthropic、Google、Metaの日米の求人を可視化。仕事内容、応募要件、歓迎スキルを日本語で比較できます。"><link rel="icon" href="orbit.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="updates.css"><style>.region-switch{display:inline-flex;gap:3px;padding:3px;border-radius:30px;border:1px solid #34445a;margin:0 0 12px;background:#11182b}.region-switch a{color:#c4ccdc;padding:7px 18px;border-radius:24px;text-decoration:none;font-size:.89rem;font-weight:650}.region-switch a[aria-current]{background:#b2f1df;color:#132e29}</style></head><body>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#101324"><title>Orbit Careers｜日本のAI求人マップ</title><meta name="description" content="OpenAI、Anthropic、Google、Metaの日米の求人を可視化。仕事内容、応募要件、歓迎スキルを日本語で比較できます。"><link rel="icon" href="orbit.svg"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="updates.css"><link rel="stylesheet" href="manual-refresh.css"><style>.region-switch{display:inline-flex;gap:3px;padding:3px;border-radius:30px;border:1px solid #34445a;margin:0 0 12px;background:#11182b}.region-switch a{color:#c4ccdc;padding:7px 18px;border-radius:24px;text-decoration:none;font-size:.89rem;font-weight:650}.region-switch a[aria-current]{background:#b2f1df;color:#132e29}</style></head><body>
 <header><div class="shell head"><a href="#map" class="brand" aria-label="Orbit Careers ホーム"><img src="orbit.svg" alt=""><b>Orbit<span>Careers</span></b></a><nav aria-label="メイン"><a href="#map" id="navMap">求人マップ</a><a href="#ranking" id="navRanking">おすすめ順</a><a href="#profile" id="navProfile">研究・転職軸</a><a href="#compare" id="navCompare">要件を比較</a><a href="#saved" id="navSaved"><i data-icon="bookmark"></i>保存済み <em id="savedCount">0</em></a></nav></div></header>
-<main class="shell"><section id="map" class="view">
+<main class="shell"><section id="jobSync" aria-label="求人データの更新">
+  <div class="sync-tools">
+    <button id="syncNow" type="button" aria-describedby="syncNote">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-4L4 9m0-5v5h5M4 13a8 8 0 0 0 14 4l2-2m0 5v-5h-5"/></svg>
+      <span>求人を更新</span>
+    </button>
+    <button id="syncOptions" type="button" aria-controls="syncPanel" aria-expanded="false">公式求人の再取得</button>
+  </div>
+  <div class="sync-feedback"><span id="syncNote" role="status" aria-live="polite" aria-atomic="true"></span>
+    <a id="syncLog" hidden target="_blank" rel="noopener noreferrer">実行状況</a>
+    <button id="syncStop" hidden type="button">確認を停止</button>
+  </div>
+  <section id="syncPanel" aria-labelledby="syncHeading" hidden>
+    <button id="syncClose" type="button" aria-label="設定を閉じる">×</button>
+    <h2 id="syncHeading">日米の公式求人を再取得</h2>
+    <p>OpenAI、Anthropic、Google、Meta の募集状況を照合し、完了後にこの画面を更新します。完了まで数分かかることがあります。</p>
+    <div class="sync-method">
+      <a id="syncGithub" href="https://github.com/tomo-carrer-lab/ai-career-map/actions/workflows/refresh.yml" target="_blank" rel="noopener noreferrer">GitHub で実行</a>
+      <span>管理者として「Run workflow」を開き、main のまま実行してください。</span>
+    </div>
+    <details id="syncSetup" hidden>
+      <summary>このページからワンクリックで実行する設定</summary>
+      <p><a href="https://github.com/settings/personal-access-tokens/new?name=Orbit+Careers+refresh&amp;target_name=tomo-carrer-lab&amp;expires_in=7&amp;actions=write" rel="noopener noreferrer" target="_blank">GitHub で専用トークンを作成</a>し、対象を「Only select repositories」の ai-career-map だけに限定してください。追加権限は Actions の Read and write のみです。</p>
+      <p>トークンは GitHub API にだけ送信します。設定はこの画面を開いている間だけ有効です。再読み込みや日米の切り替えで解除されます。</p>
+      <div class="sync-method">
+        <label for="syncKey">専用トークン</label>
+        <input id="syncKey" type="password" autocomplete="off" spellcheck="false" autocapitalize="none" placeholder="Fine-grained token">
+        <button id="syncUse" type="button">設定して再取得</button>
+      </div>
+      <span id="syncWarning" role="alert"></span>
+    </details>
+    <button id="syncForget" type="button" hidden>ワンクリック設定を解除</button>
+  </section>
+</section>
+<section id="map" class="view">
 <nav class="region-switch" aria-label="求人の勤務地"><a id="regionJP" href="?region=jp#map">日本国内</a><a id="regionUS" href="?region=us#map">海外（米国）</a></nav><a href="deepmind.html" style="display:inline-block;color:#a4f1df;margin:0 12px 12px;font-weight:650">DeepMind 求人 ↗</a>
 <div class="intro"><div><div class="eyeline"><span class="tick"></span> JAPAN CAREERS</div><h1>日本のAI求人マップ<span class="mint">.</span></h1><p>会社のバブルを開いて、職種ごとの求人・応募条件・年収を見比べる。</p></div><div class="asof" id="freshness" aria-label="各社の求人最終確認日時"></div></div>
 <p class="explore-google"><a class="profile-link" href="#ranking?pool=inventory&amp;axis=pdm">GoogleのPdMを見る →</a>　<a class="profile-link" href="#ranking?pool=google">Googleで経験を生かせる求人を見る →</a></p>
@@ -44,7 +78,11 @@ if(usRegion){
   document.querySelector('#regionFoot').textContent='米国勤務の公式求人';
 }
 const prefix = usRegion ? 'us-' : '';
-document.write('<script src="'+prefix+'refresh-status.js"><\/script><script src="'+prefix+'data.js"><\/script>');
+document.write('<script src="job-snapshot.js?t="'+Date.now()+'"><\/script>');
 </script>
-<script>const HISTORY = typeof REFRESH === 'undefined' ? [] : REFRESH.days || [];</script>
-<script src="company-info.js"></script><script src="layout.js"></script><script src="google-reviews.js"></script><script src="fit.js?v=20261219"></script><script src="app.js?v=20261219"></script><script src="explorer.js?v=20261219"></script><script src="updates.js"></script></body></html>
+<script>
+const versionTag = typeof JOB_SNAPSHOT === 'undefined' ? '' : '?v='+Date.parse(JOB_SNAPSHOT.checked);
+document.write('<script src="'+prefix+'refresh-status.js'+versionTag+'"><\/script><script src="'+prefix+'data.js'+versionTag+'"><\/script>');
+</script>
+
+<script src="company-info.js"></script><script src="layout.js"></script><script src="google-reviews.js"></script><script src="fit.js?v=20261219"></script><script src="app.js?v=20261221"></script><script src="explorer.js?v=20261221"></script><script src="updates.js?v=20261221"></script><script src="manual-refresh.js"></script></body></html>

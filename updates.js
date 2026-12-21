@@ -1,4 +1,4 @@
-(() => {
+function renderMarketUpdates() {
   'use strict';
   const insertionPoint = document.querySelector('#map > .topgrid');
   if (!insertionPoint) return;
@@ -9,11 +9,14 @@
     {key: 'closed', label: '掲載終了', short: '終了', sign: '−'},
     {key: 'changed', label: '条件変更', short: '変更', sign: '↻'}
   ];
-  const days = typeof HISTORY === 'undefined' || !Array.isArray(HISTORY) ? [] : HISTORY;
+  const days = typeof REFRESH !== 'undefined' && Array.isArray(REFRESH.days) ? REFRESH.days : [];
   const headcounts = typeof HEADCOUNT === 'undefined' || !Array.isArray(HEADCOUNT) ? [] : HEADCOUNT;
   const section = el('section', 'market-updates');
   section.setAttribute('aria-label', (typeof REGION !== 'undefined' && REGION==='us'?'米国':'日本')+'の求人動向・企業データ・モデル評価');
-  insertionPoint.before(section);
+  const old = document.querySelector('#map > .market-updates');
+  const expanded = old?.querySelector('[aria-expanded="true"]')?.id;
+  if (old) old.replaceWith(section);
+  else insertionPoint.before(section);
   const actions = el('div', 'mu-actions');
   const panels = {};
   const buttons = {};
@@ -277,4 +280,9 @@
     section.append(panel);
     render(panel);
   }
-})();
+  if (expanded) {
+    const key = Object.keys(buttons).find(k => buttons[k].id === expanded);
+    if (key) toggle(key);
+  }
+}
+renderMarketUpdates();
