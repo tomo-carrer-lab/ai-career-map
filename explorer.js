@@ -53,7 +53,13 @@ function updateRoute(scroll='auto'){
   const [path,paramsText='']=location.hash.slice(1).split('?');
   const parts=path.split('/'), params=new URLSearchParams(paramsText);
   view=['ranking','profile','compare','saved'].includes(parts[0])?parts[0]:'map';
-  const nextCompany=view==='map'&&Object.hasOwn(COMP,parts[1])?parts[1]:'';
+  let nextCompany=view==='map'&&Object.hasOwn(COMP,parts[1])?parts[1]:'';
+  // Old Google job links also resolve after splitting out DeepMind.
+  const linked=INDEX.get(params.get('job'));
+  if (linked && ['google','deepmind'].includes(nextCompany) && isGoogle(linked) && nextCompany!==linked.company) {
+    nextCompany=linked.company;
+    history.replaceState(history.state,'',mapHash(nextCompany,params.get('group')||'',linked.id));
+  }
   if(nextCompany!==company){query='';$('#query').value='';$('#mapQuery').value='';page=1}
   company=nextCompany;
   for (const [id,region] of [['regionUS','us'],['regionJP','jp']]){
@@ -127,8 +133,13 @@ function companyChart(){
   const narrow=smallMap.matches,layout=(CLUSTERS[company]||CLUSTERS.google)[narrow?'narrow':'wide'];
   const viewBox=narrow?'0 0 420 510':'0 0 780 416';
   const keys=Object.keys(GROUPS).filter(key=>companyJobs[company].some(j=>j.group===key));
+  if (!keys.length) return '<div class="empty">この地域の掲載はありません。<br><a class="profile-link" href="'+esc(COMP[company].url)+'" target="_blank" rel="noopener noreferrer">公式で確認 ↗</a></div>';
+  if (keys.length===1) {
+    const geom=narrow?[210,255,179]:[390,208,178];
+    return '<svg class="cluster-svg" viewBox="'+viewBox+'" aria-label="'+COMP[company].name+'の職種別求人マップ"><defs>'+defs()+'</defs>'+bubbleGroup(keys[0],geom,companyJobs[company])+'</svg>';
+  }
   let slots=keys.every(key=>layout[key])?layout:CLUSTERS.google[narrow?'narrow':'wide'];
-  if(aggregatedMap()){
+  if(aggregatedMap() || company==='deepmind'){
     // Reassign the available disjoint circles so the largest category always has the largest footprint.
     const space=Object.values(CLUSTERS.google[narrow?'narrow':'wide']).sort((a,b)=>b[2]-a[2]);
     const order=keys.slice().sort((a,b)=>companyJobs[company].filter(j=>j.group===b).length-companyJobs[company].filter(j=>j.group===a).length);
@@ -140,23 +151,23 @@ function companyChart(){
 function categoryChart(){
   const rows=companyMatches(), g=GROUPS[group];
   if(!rows.length)return '<div class="empty">この職種に一致する求人がありません。</div>';
-  return '<div class="zoom-nodes '+(rows.length<=9?'compact-nodes':'')+'" '+fmtColor(g)+'>' + groupPageRows(rows).map(j=>'<button type="button" class="large-node '+(j.id===activeJob?'picked':'')+'" data-job="'+j.id+'" title="'+esc(j.title)+'"><span>'+assessFit(j).score+'/10</span><strong>'+esc(j.short)+'</strong></button>').join('')+'</div>'+groupPager(rows.length);
+  return '<div class="zoom-nodes '+(rows.length<=9?'compact-nodes':'')+'" '+fmtColor(g)+'>' + groupPageRows(rows).map(j=>'<button type="button" class="large-node '+(j.id===activeJob?'picked':'')+'" data-job="'+j.id+'" title="'+esc(j.title+' · '+fitLabel(j))+'" aria-label="'+esc(j.title+' · '+fitLabel(j))+'"><span>志向 '+assessFit(j).score+'%</span><strong>'+esc(j.short)+'</strong><span>要件 '+(assessRequirements(j).must.rate===null?'—':assessRequirements(j).must.rate+'%')+'</span></button>').join('')+'</div>'+groupPager(rows.length);
 }
 function showExplorerMap(){
   $('#mapTools').hidden=!company;
   const plot=$('#plot'), explorer=$('#explorer');
   explorer.classList.toggle('drilled',!!company);explorer.classList.toggle('has-job',!!activeJob);
   plot.className='plot'+(company?(group?' zoom-view':' grouping'):'');
-  $('#mapTitle').innerHTML=icon('orbit')+(!company?'企業別の求人':esc(COMP[company].name)+'<span class="heading-divider">/</span>'+(group?GROUPS[group].name:'職種別の求人'));
+  $('#mapTitle').innerHTML=icon('orbit')+(!company?'企業・組織別の求人':esc(COMP[company].name)+'<span class="heading-divider">/</span>'+(group?GROUPS[group].name:'職種別の求人'));
   if(!company){
     renderCompanyBubbles();
-    $('#mapFoot').innerHTML='<span><b class="ring"></b>円の面積は求人数に比例（小さい円は拡大表示）</span><span>'+icon('cursor')+'企業を選んで職種を表示</span>';
+    $('#mapFoot').innerHTML='<span><b class="ring"></b>件数に応じて円を拡大（表示サイズに上下限あり）</span><span>'+icon('cursor')+'円を選んで職種を表示</span>';
     return;
   }
   $('#crumbs').innerHTML='<button data-company="">全企業</button>'+icon('chev')+(group?'<button data-company="'+company+'">'+COMP[company].name+'</button>'+icon('chev')+'<strong>'+GROUPS[group].name+'</strong>':'<strong>'+COMP[company].name+'</strong>');
   $('#mapQuery').value=query;
   plot.innerHTML=group?categoryChart():companyChart();
-  $('#mapFoot').innerHTML='<span><b class="ring"></b>'+(group?'丸を選ぶと求人詳細':aggregatedMap()?'円は職種、数字は求人数':'点線は職種、番号の丸は求人1件')+'</span><span id="hoverHint">'+(group?'数字はおすすめ点数（10点満点）':aggregatedMap()?'円を選んで職種の求人を表示':'職種名で拡大・丸で詳細')+'</span>';
+  $('#mapFoot').innerHTML='<span><b class="ring"></b>'+(group?'丸を選ぶと求人詳細':aggregatedMap()?'円は職種、数字は求人数':'点線は職種、番号の丸は求人1件')+'</span><span id="hoverHint">'+(group?'志向合致率と要件充足率':aggregatedMap()?'円を選んで職種の求人を表示':'職種名で拡大・丸で詳細')+'</span>';
 }
 function jobLinkRow(j){
   return '<button type="button" class="side-row" data-job="'+j.id+'">'+scoreBadge(j)+'<span><strong>'+esc(j.short)+'</strong><small>'+esc(j.title)+'</small><small>'+esc(j.cat)+'</small></span>'+icon('chev')+'</button>';
@@ -165,18 +176,18 @@ function sideDirectory(){
   const rows=companyMatches();
   const heading=group?GROUPS[group].name:'全職種';
   const html=groupPageRows(rows).map(jobLinkRow).join('');
-  return '<div class="ins-header"><div class="companyline">'+logo(company)+'<div><small>'+COMP[company].name+' · '+esc(heading)+'</small><h2>おすすめ順 <em>'+rows.length+'件</em></h2></div></div></div><div class="ins-scroll" id="sideDirectory">'+(html||'<div class="empty">条件に一致する求人はありません。</div>')+groupPager(rows.length)+'</div>';
+  return '<div class="ins-header"><div class="companyline">'+logo(company)+'<div><small>'+COMP[company].name+' · '+esc(heading)+'</small><h2>志向合致率順 <em>'+rows.length+'件</em></h2></div></div></div><div class="ins-scroll" id="sideDirectory">'+(html||'<div class="empty">条件に一致する求人はありません。</div>')+groupPager(rows.length)+'</div>';
 }
 function detailContent(j){
   const g=GROUPS[j.group],pay=j.pay,status=pay?.status;
   const payText=pay?.text||areaLabel+'勤務向けの金額は未確認';
   const payLabel=status==='disclosed'?'掲載あり':status==='unlisted'?'金額の記載なし':'未確認';
-  return '<div class="ins-header ins-detail-header"><div class="companyline">'+logo(j.company)+'<div><small>'+COMP[j.company].name+'</small><b>求人詳細 <em>#'+j.num+'</em></b></div></div>'+scoreBadge(j)+'<button class="close" data-detail-back aria-label="求人一覧に戻る" title="求人一覧に戻る">'+icon('close')+'</button></div><div class="ins-scroll detail-inner" tabindex="0"><span class="detail-group" '+fmtColor(g)+'><i></i>'+j.cat+'</span><h2 id="roleHeading" tabindex="-1">'+esc(j.short)+'</h2><p class="official-title">'+esc(j.title)+'</p><div class="meta">'+icon('pin')+esc(j.place)+(j.detailChecked?' · 求人票確認 '+esc(j.detailChecked):'')+(j.also?' ほか':'')+'</div>'+fitDetail(j)+'<section class="salary '+(status==='disclosed'?'disclosed':'')+'"><div><span class="yen">'+(isUS?'$':'¥')+'</span><h3>年収・報酬</h3><em>'+payLabel+'</em></div><p>'+esc(payText)+'</p></section>'+section('仕事内容',j.work)+section('応募対象',j.elig)+section(j.company==='google'?'主な必須条件':'主な応募条件・求める経験',j.must)+section('経験年数・レベルの記載',j.experience)+section('主な歓迎条件',j.plus)+(j.officialText?'<details class="dtSection"><summary>照合に使った公式原文</summary>'+listBody(j.officialText)+'</details>':'')+(isUS && j.originalFields?.length?'<p class="dtSection"><a class="bodylink" href="https://translate.google.com/translate?sl=en&amp;tl=ja&amp;u='+encodeURIComponent(j.url)+'" target="_blank" rel="noopener noreferrer">公式求人を日本語訳で読む</a></p>':'')+(j.automaticText?section('翻訳について',j.originalFields?.length?'一部は公式の原文です。':'募集内容を自動翻訳しています。応募時は公式の募集要項もご確認ください。'):'')+(focus[j.id]&&!j.automaticText?section('応募準備のポイント',focus[j.id][1]):'')+'</div><div class="side-actions"><button class="outline" data-save="'+j.id+'" aria-pressed="'+saved.has(j.id)+'">'+icon('bookmark')+(saved.has(j.id)?'保存済み':'保存')+'</button><a class="action" href="'+esc(j.url)+'" rel="noopener noreferrer" target="_blank">公式の募集要項へ '+icon('external')+'</a></div>';
+  return '<div class="ins-header ins-detail-header"><div class="companyline">'+logo(j.company)+'<div><small>'+COMP[j.company].name+'</small><b>求人詳細 <em>#'+j.num+'</em></b></div></div>'+scoreBadge(j)+'<button class="close" data-detail-back aria-label="求人一覧に戻る" title="求人一覧に戻る">'+icon('close')+'</button></div><div class="ins-scroll detail-inner" tabindex="0"><span class="detail-group" '+fmtColor(g)+'><i></i>'+j.cat+'</span><h2 id="roleHeading" tabindex="-1">'+esc(j.short)+'</h2><p class="official-title">'+esc(j.title)+'</p><div class="meta">'+icon('pin')+esc(j.place)+(j.detailChecked?' · 求人票確認 '+esc(j.detailChecked):'')+(j.also?' ほか':'')+'</div>'+fitDetail(j)+'<section class="salary '+(status==='disclosed'?'disclosed':'')+'"><div><span class="yen">'+(isUS?'$':'¥')+'</span><h3>年収・報酬</h3><em>'+payLabel+'</em></div><p>'+esc(payText)+'</p></section>'+section('仕事内容',j.work)+section('応募対象',j.elig)+section(isGoogle(j)?'主な必須条件':'主な応募条件・求める経験',j.must)+section('経験年数・レベルの記載',j.experience)+section('主な歓迎条件',j.plus)+(j.officialText?'<details class="dtSection"><summary>照合に使った公式原文</summary>'+listBody(j.officialText)+'</details>':'')+(isUS && j.originalFields?.length?'<p class="dtSection"><a class="bodylink" href="https://translate.google.com/translate?sl=en&amp;tl=ja&amp;u='+encodeURIComponent(j.url)+'" target="_blank" rel="noopener noreferrer">公式求人を日本語訳で読む</a></p>':'')+(j.automaticText?section('翻訳について',j.originalFields?.length?'一部は公式の原文です。':'募集内容を自動翻訳しています。応募時は公式の募集要項もご確認ください。'):'')+(focus[j.id]&&!j.automaticText?section('応募準備のポイント',focus[j.id][1]):'')+'</div><div class="side-actions"><button class="outline" data-save="'+j.id+'" aria-pressed="'+saved.has(j.id)+'">'+icon('bookmark')+(saved.has(j.id)?'保存済み':'保存')+'</button><a class="action" href="'+esc(j.url)+'" rel="noopener noreferrer" target="_blank">公式の募集要項へ '+icon('external')+'</a></div>';
 }
 function renderInspector(){
   inspector.classList.toggle('overview',!company);
   inspector.classList.toggle('role-detail',!!activeJob);
-  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'おすすめ上位5件</h2></div><p class="caption">PdMを最優先に、全社の求人を点数順に表示</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#ranking">全求人をおすすめ点数順で見る '+icon('arrow')+'</a>';return}
+  if(!company){inspector.innerHTML='<div class="cardhead"><h2>'+icon('spark')+'Google の注目求人</h2></div><p class="caption">DeepMind を含む志向合致率の上位5件</p><div id="picks">'+picksHTML()+'</div><a class="compLink" href="#ranking">2つの合致率で求人を比べる '+icon('arrow')+'</a>';return}
   inspector.innerHTML=activeJob?detailContent(INDEX.get(activeJob)):sideDirectory();
 }
 function renderExplorer(){showExplorerMap();renderInspector()}
@@ -192,7 +203,7 @@ function selectJob(id,source){
 function applyMobileDetail(){
   const overlay=mobileSheet.matches&&!!activeJob&&view==='map';
   document.body.classList.toggle('show-detail',overlay);
-  for(const sel of ['header','#map>.intro','#explorer>.mapcard','#listing','footer']){
+  for(const sel of ['header','#jobSync','#map>.region-switch','#map>.intro','.priority-links','#explorer>.mapcard','#listing','footer']){
     $(sel).inert=overlay;
   }
   const updates=document.querySelector('.market-updates'); if(updates) updates.inert=overlay;
@@ -256,7 +267,7 @@ document.addEventListener('keydown',e=>{
 function hint(e){
   const node=e.target.closest('[data-job]');
   if(!node||!$('#hoverHint'))return;
-  const j=INDEX.get(node.dataset.job);if(j)$('#hoverHint').textContent=j.num+' · '+j.short;
+  const j=INDEX.get(node.dataset.job);if(j)$('#hoverHint').textContent=j.num+' · '+fitLabel(j);
 }
 $('#plot').addEventListener('pointerover',hint);$('#plot').addEventListener('focusin',hint);
 $('#category').innerHTML='<option value="">すべての職種</option>'+catList.map(c=>'<option>'+esc(c)+'</option>').join('');

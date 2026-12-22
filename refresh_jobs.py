@@ -137,7 +137,12 @@ def merge_company(company, before, incoming, prior, checked, region="jp", transl
         if edited: updated += 1
         if not old: added += 1
         if company == "google":
-            j["googleRole"] = {"revision": checks["source_revision"], "duties": raw["work"], "minimum": raw["must"]}
+            j["googleRole"] = {"revision": checks["source_revision"], "duties": raw["work"],
+                               "minimum": raw["must"], "preferred": raw.get("plus") or []}
+        else:
+            # Preserve bullet boundaries even when the Japanese text is a summary.
+            # "experience" is a second excerpt of these same lines, not another requirement.
+            j["criteria"] = {key: raw.get(key) or [] for key in ("must", "plus")}
         j["sourceHashes"] = checks
         j["_terms"] = raw.get("source_text", [])
         rows.append(j)

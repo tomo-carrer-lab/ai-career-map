@@ -28,7 +28,7 @@ const fitReviews = {
   '1107571295091375': [0,0,2,'業務の中心はAPACの光回線・海底回線の設計、設定、現場導入。','光伝送ネットワークの実装・保守経験を確認できていない。'],
   '27754665087526682': [4,1,6,'質問票を作り、ユーザーの態度と行動を測って製品判断につなげる。市場調査と消費者行動研究を直接生かせる。','関連経験は学士で13年、修士で11年、博士で8年が目安。統計分析とRまたはPythonも求める。'],
   '1558754689628941': [4,1,6,'法人向けAIの製品戦略、社内導入、LLMの評価設計を担う。AI導入とPdMの双方に接点がある。','PdMまたはプロダクトデザイン10年以上に加え、大規模な企業向け製品を出荷した実績が必要。'],
-  'openai-jf62c5edef5cec7d96377': [4,1,7,'行動ログ・実験・調査を組み合わせ、AIが信頼や意思決定に与える影響を測る仕事。本人とAIの回答のずれを検証する研究で培う測定の視点と、市場調査の設計経験を両方生かせるため、担当業務は4点。','調査設計には接点があり、応募条件は1点。博士号または同等の研究経験に加え、自ら主導した実証研究、因果推論、SQLとPythonまたはRによる再現可能な分析を成果物で示せるかが確認点。'],
+  'openai-jf62c5edef5cec7d96377': [4,1,7,'行動ログ・実験・調査を組み合わせ、AIが信頼や意思決定に与える影響を測る仕事。本人とAIの回答のずれを検証する研究で培う測定の視点と、市場調査の設計経験を両方生かせるため、担当業務との接点が大きい。','調査設計には接点がある。博士号または同等の研究経験に加え、自ら主導した実証研究、因果推論、SQLとPythonまたはRによる再現可能な分析を成果物で示せるかが確認点。'],
   'openai-15': [4,2,8,'AIの試作と評価方法の設計は、企業でのAI導入やモデル検証の経験に近い。','自ら書いたPythonコードと、企業の本番環境で品質や信頼性を改善した具体例を確認したい。'],
   'openai-29': [3,2,8,'日本の消費者調査を製品の位置づけと発売判断に結びつける業務が、市場調査と製品企画の両方に重なる。','ハードウェア発売を主導した経験と、発売後の成果を確認したい。'],
   'google-30': [4,2,8,'利用者の課題を調べ、開発の優先順位を決めて新機能を出す。現在のPdM・UX改善と近い。','PdM経験5年、技術製品の企画からリリースまで2年を満たすかが重要。'],
@@ -63,55 +63,35 @@ function assessFit(job) {
   if (fitCache.has(job)) return fitCache.get(job);
   const source=job.googleRole;
   const tasks=fitParts([job.work,source?.duties]), requirements=fitParts([job.must,source?.minimum,job.experience,job.elig]);
-  const entry=job.company==='google' ? googleReviews[job.sourceId] : undefined;
+  const entry=isGoogle(job) ? googleReviews[job.sourceId] : undefined;
   const review=entry && entry.revision===source?.revision ? entry : null;
   const duties=tasks.join(' '), required=requirements.join(' ');
   const allText=[job.title,duties,required,...fitParts(job.plus),...fitParts(job.officialText)].join(' ');
   const topics=fitTopics.filter(([,re])=>re.test(allText));
   const aligned=fitTopics.filter(([,re])=>re.test(duties));
-  const relevant=fitTopics.filter(([,re])=>re.test(required));
-  const core=aligned.filter(([label])=>label!== '部門連携').length;
-  const words=Math.min(3,review ? review.axes.length : topics.length);
   const key=fitReviews[job.sourceId]?job.sourceId:job.id;
-  const verified=!!review || (job.company!=='google' && fitReviews[key] && fitVersions[key]===fitFingerprint(job));
-  let work=Math.min(4,core+(aligned.length?1:0)), qualification=Math.min(2,relevant.length);
-  let cap=8, rationale=tasks.find(t=>aligned.some(([,re])=>re.test(t))) || tasks[0];
+  const verified=!!review || (!isGoogle(job) && fitReviews[key] && fitVersions[key]===fitFingerprint(job));
+  let rationale=tasks.find(t=>aligned.some(([,re])=>re.test(t))) || tasks[0];
   let condition=requirements.find(t=>/\d.{0,6}(?:years|年)|doctor|ph\.?d|博士|修士/i.test(t)) || requirements[0];
-  let capReason='自動仮評価の上限';
-  if (verified) {
-    if (review) {
-      ({work,qualification,cap,reason:rationale,condition}=review);
-    } else {
-      [work,qualification,cap,rationale,condition]=fitReviews[key];
-    }
-    capReason='個別評価で応募条件を考慮';
+  if (review) {
+    rationale=review.reason;
+    condition=review.condition;
+  } else if (verified) {
+    [, , ,rationale,condition]=fitReviews[key];
   }
-  else if (/(?:currently|actively) (?:enrolled|pursuing).{0,55}(?:ph\.?d|doctor)|博士課程.{0,8}(?:在籍|在学)|経済学の博士号/i.test(required) || /intern.*\(phd\)/i.test(job.title)) {cap=4; capReason='博士号・博士課程の条件';}
-  else if (/\b(?:1[0-9]|[2-9][0-9])\+? years|(?:1[0-9]|[2-9][0-9])年以上/i.test(required)) {cap=6; capReason='10年以上の経験条件';}
-  if (!verified && /optical|silicon design|asic|firmware|electrical engineer|dental|attorney|legal counsel|network engineer|光伝送|回路設計|弁護士/.test(job.title.toLowerCase())) {cap=4; capReason='プロフィールで専門経験を確認できない職種';}
   const axes=review ? review.axes : Object.keys(careerAxes).filter(axis=>topics.some(([label])=>label===careerAxes[axis]));
-  const overlap=review ? (work===4?'direct':work===3?'adjacent':work?'partial':'none') :
+  const overlap=review ? (review.work===4?'direct':review.work===3?'adjacent':review.work?'partial':'none') :
     aligned.some(([label])=>label!=='部門連携') ? 'adjacent' : axes.length || aligned.length ? 'partial' : 'none';
-  const specialist=!verified && job.company==='google' && /software engineer|hardware engineer|network engineer|data center technician|electrical engineer|attorney|counsel/i.test(job.title);
-  if (specialist) {
-    cap=Math.min(cap,5);
-    capReason='専門職の主要要件を経験と照合する必要あり';
-  }
-  const experienceScore=Math.max(1,Math.min(cap,words+work+qualification));
+  const specialist=!verified && isGoogle(job) && /software engineer|hardware engineer|network engineer|data center technician|electrical engineer|attorney|counsel/i.test(job.title);
   const preference=rolePreference(job);
-  const score=preference==='pdm' ? 10 : preference==='sales' ? Math.max(1,experienceScore-1) : experienceScore;
-  const result={fromGoogle:job.company==='google',axes,overlap:specialist && overlap==='adjacent'?'partial':overlap,review,score,experienceScore,preference,words,work,qualification,cap,capReason,topics,aligned,relevant,verified:!!verified,rationale,condition};
+  const interest=interestFor(job,preference);
+  const result={fromGoogle:isGoogle(job),axes,overlap:specialist && overlap==='adjacent'?'partial':overlap,
+    review,score:interest.score,interest,preference,topics,aligned,verified:!!verified,rationale,condition};
   fitCache.set(job,result);
   return result;
 }
-function fitLabel(job){
-  const f=assessFit(job);
-  return (f.preference==='pdm'?'PdM 最優先 · ':'')+'おすすめ '+f.score+' / 10';
-}
-function preferenceNote(f) {
-  if (f.preference==='pdm') return 'PdMを最優先にして10点';
-  if (f.preference==='sales') return f.experienceScore>1 ? '営業職は経験との一致度から1点減点' : '営業職は最低点の1点を適用';
-  return '';
+function fitLabel(job) {
+  return '志向合致率 '+assessFit(job).score+'% · 要件充足率 '+rateLabel(job);
 }
 function fitSummary(f) {
   if (f.verified) return f.rationale;
@@ -129,10 +109,6 @@ function fitSummary(f) {
 }
 function fitDetail(job) {
   const f=assessFit(job);
-  const subtotal=f.words+f.work+f.qualification;
-  const limit=subtotal>f.cap ? '小計'+subtotal+'点 → 上限を適用して'+f.experienceScore+'点' :
-    subtotal===0 ? '小計0点 → 表示の最低点は1点' : '小計'+subtotal+'点';
-  const note=preferenceNote(f);
   const fields=[['担当業務の原文',job.googleRole?.duties],['必須条件の原文',job.googleRole?.minimum],['担当業務',job.work],['応募条件',job.must],['経験',job.experience],['応募対象',job.elig],
     ['歓迎条件',job.plus],['職種名',job.title],['公式原文',job.officialText]];
   const evidence=f.topics.map(([label,pattern,profile])=>{
@@ -148,20 +124,16 @@ function fitDetail(job) {
     }
     return '<li>'+esc(label)+'（求人票全体で一致）</li>';
   });
-  const scope=f.verified?'個別評価':'自動仮評価';
-  const labels=matches=>matches.map(([label])=>label).join('、') || '一致なし';
-  const criteria=f.review?'個別に確認した接点は「'+(f.axes.map(a=>careerAxes[a]).join('・') || '該当なし')+'」。1テーマ1点、最大3点。担当業務・応募条件は個別コメントに基づく。下記は求人票の補足用キーワード。':f.verified?'担当業務と応募条件の評点は、上の個別評価と下の確認点に基づく。':
-    '担当業務は一致があれば1点、部門連携以外の一致テーマごとにさらに1点（最大4点）。応募条件は一致テーマごとに1点（自動評価は最大2点）。';
-  return '<section class="dtSection fit-panel"><h3>'+fitLabel(job)+'</h3>'+
-    (note?'<p>'+note+'。</p>':'')+
-    '<b>経験との一致度 '+f.experienceScore+' / 10</b> <small>'+scope+'</small><p>'+esc(fitSummary(f))+'</p>'+
-    '<dl class="fit-breakdown"><div><dt>一致テーマ</dt><dd>'+f.words+' / 3</dd></div><div><dt>担当業務</dt><dd>'+f.work+' / 4</dd></div><div><dt>応募条件</dt><dd>'+f.qualification+' / 3</dd></div></dl>'+
-    '<p><b>'+limit+'</b><br><small>'+esc(f.capReason)+'（上限'+f.cap+'点）</small></p>'+
-    '<b>応募前の確認点</b><p>'+esc(f.condition||'応募条件の記載が不足しています。公式求人票で確認してください。')+'</p>'+
-    '<details><summary>求人票の該当箇所と採点理由</summary><p>'+esc(criteria)+'</p>'+
-    (f.verified?'':'<p>担当業務の一致：'+esc(labels(f.aligned))+'<br>応募条件の一致：'+esc(labels(f.relevant))+'</p>')+
-    (evidence.length?'<ul class="fit-evidence">'+evidence.join('')+'</ul>':'<p>一致する箇所はありません。</p>')+
-    '</details><a class="profile-link" href="#profile">トモの研究・転職軸を見る →</a></section>';
+  const {target,role,field}=f.interest;
+  return '<section class="dtSection fit-panel">'+checkPanel(job)+
+    '<details class="interest-detail"><summary>志向合致率 '+f.score+'% の内訳</summary>'+
+    '<dl class="fit-breakdown"><div><dt>企業</dt><dd>'+target+' / 50</dd></div><div><dt>職種</dt><dd>'+role[0]+' / 35</dd></div><div><dt>関心分野</dt><dd>'+field[0]+' / 15</dd></div></dl>'+
+    '<p>'+esc(COMP[job.company].name)+' · '+esc(role[1])+' · '+esc(field[1])+'</p>'+
+    '<a class="profile-link" href="#profile">合致率の計算方法を見る →</a></details>'+
+    '<h3>経験との接点</h3><p>'+esc(fitSummary(f))+'</p>'+
+    (f.verified && f.condition?'<h3>応募前の確認点</h3><p>'+esc(f.condition)+'</p>':'')+
+    (evidence.length?'<details><summary>求人票で見つかった関連キーワード</summary><ul class="fit-evidence">'+evidence.join('')+'</ul></details>':'')+
+    '</section>';
 }
 const fitVersions = {
   "openai-15": "176890c6",

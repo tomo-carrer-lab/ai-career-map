@@ -12,7 +12,7 @@ def day_key(stamp):
     return datetime.fromisoformat(stamp).astimezone(ZoneInfo("Asia/Tokyo")).date().isoformat()
 
 def summary(row):
-    return {key:row.get(key,"") for key in ("id","title","short","url")}
+    return {key:row.get(key,"") for key in ("id","title","short","url","team")}
 
 def as_text(value):
     if isinstance(value, list): return "\n".join(str(s) for s in value)

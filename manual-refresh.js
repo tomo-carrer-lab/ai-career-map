@@ -9,7 +9,7 @@
   const key = 'orbit-pending-refresh-v1';
   const canConfigure = window.top === window.self && location.origin === 'https://tomo-carrer-lab.github.io'
     && location.pathname.startsWith('/ai-career-map/');
-  const companies = Object.keys(COMP);
+  const companies = FEED_KEYS;
   const version = status => Math.max(0,...companies.map(k => Date.parse(status[k]?.attempt || status[k]?.checked) || 0));
   const format = new Intl.DateTimeFormat('ja-JP', {timeZone:'Asia/Tokyo',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
   // Only non-secret run information survives a region switch. Authorization is
